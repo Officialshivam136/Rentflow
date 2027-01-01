@@ -52,6 +52,36 @@ function createSeedStore(): MockStore {
     createdAt: "2026-10-05T10:30:00Z",
   };
 
+  const tenant2: Profile = {
+    id: "prof-tenant-2",
+    userId: "user-tenant-2",
+    role: "tenant",
+    name: "Rohan Verma",
+    phone: "+91 98220 44556",
+    email: "rohan.verma@rentflow.demo",
+    createdAt: "2026-10-08T11:00:00Z",
+  };
+
+  const tenant3: Profile = {
+    id: "prof-tenant-3",
+    userId: "user-tenant-3",
+    role: "tenant",
+    name: "Ananya Iyer",
+    phone: "+91 98331 66778",
+    email: "ananya.iyer@rentflow.demo",
+    createdAt: "2026-10-12T12:00:00Z",
+  };
+
+  const tenant4: Profile = {
+    id: "prof-tenant-4",
+    userId: "user-tenant-4",
+    role: "tenant",
+    name: "Karthik Nair",
+    phone: "+91 98442 88990",
+    email: "karthik.nair@rentflow.demo",
+    createdAt: "2026-11-02T09:30:00Z",
+  };
+
   const property1: Property = {
     id: "prop-1",
     ownerId: landlordProfile.id,
@@ -75,8 +105,26 @@ function createSeedStore(): MockStore {
     propertyId: property1.id,
     label: "Flat 301 (1BHK)",
     occupancyType: "entire_unit",
-    status: "vacant",
+    status: "occupied",
     createdAt: "2026-10-01T09:25:00Z",
+  };
+
+  const unit3: Unit = {
+    id: "unit-102",
+    propertyId: property1.id,
+    label: "Flat 102 (Studio)",
+    occupancyType: "entire_unit",
+    status: "occupied",
+    createdAt: "2026-10-01T09:30:00Z",
+  };
+
+  const unit4: Unit = {
+    id: "unit-4b",
+    propertyId: property1.id,
+    label: "Room 4B (Shared)",
+    occupancyType: "room",
+    status: "occupied",
+    createdAt: "2026-10-01T09:35:00Z",
   };
 
   const lease1: Lease = {
@@ -93,6 +141,51 @@ function createSeedStore(): MockStore {
     noticeDays: 30,
     status: "active",
     createdAt: "2026-10-20T12:00:00Z",
+  };
+
+  const lease2: Lease = {
+    id: "lease-2",
+    unitId: unit2.id,
+    tenantId: tenant2.id,
+    rentAmount: toPaise(13000),
+    deposit: toPaise(30000),
+    dueDay: 5,
+    includedUtilities: ["Water"],
+    startDate: "2026-10-15",
+    endDate: "2027-10-14",
+    noticeDays: 30,
+    status: "active",
+    createdAt: "2026-10-10T10:00:00Z",
+  };
+
+  const lease3: Lease = {
+    id: "lease-3",
+    unitId: unit3.id,
+    tenantId: tenant3.id,
+    rentAmount: toPaise(10500),
+    deposit: toPaise(25000),
+    dueDay: 1,
+    includedUtilities: [],
+    startDate: "2026-10-01",
+    endDate: "2027-09-30",
+    noticeDays: 30,
+    status: "active",
+    createdAt: "2026-10-01T10:00:00Z",
+  };
+
+  const lease4: Lease = {
+    id: "lease-4",
+    unitId: unit4.id,
+    tenantId: tenant4.id,
+    rentAmount: toPaise(7500),
+    deposit: toPaise(15000),
+    dueDay: 5,
+    includedUtilities: ["Wi-Fi"],
+    startDate: "2026-11-01",
+    endDate: "2027-10-31",
+    noticeDays: 30,
+    status: "active",
+    createdAt: "2026-11-01T10:00:00Z",
   };
 
   const cycleDec: BillingCycle = {
@@ -112,6 +205,39 @@ function createSeedStore(): MockStore {
     period: "2027-01",
     subtotal: toPaise(20890),
     total: toPaise(20890),
+    dueDate: "2027-01-05",
+    status: "pending",
+    createdAt: "2027-01-01T06:00:00Z",
+  };
+
+  const cycleJan2: BillingCycle = {
+    id: "cycle-2027-01-l2",
+    leaseId: lease2.id,
+    period: "2027-01",
+    subtotal: toPaise(13950),
+    total: toPaise(13950),
+    dueDate: "2027-01-05",
+    status: "paid",
+    createdAt: "2027-01-01T06:00:00Z",
+  };
+
+  const cycleJan3: BillingCycle = {
+    id: "cycle-2027-01-l3",
+    leaseId: lease3.id,
+    period: "2027-01",
+    subtotal: toPaise(11420),
+    total: toPaise(11420),
+    dueDate: "2027-01-01",
+    status: "overdue",
+    createdAt: "2027-01-01T06:00:00Z",
+  };
+
+  const cycleJan4: BillingCycle = {
+    id: "cycle-2027-01-l4",
+    leaseId: lease4.id,
+    period: "2027-01",
+    subtotal: toPaise(8200),
+    total: toPaise(8200),
     dueDate: "2027-01-05",
     status: "pending",
     createdAt: "2027-01-01T06:00:00Z",
@@ -174,6 +300,60 @@ function createSeedStore(): MockStore {
       status: "active",
       createdAt: "2027-01-01T07:50:00Z",
     },
+    {
+      id: "chg-jan2-rent",
+      cycleId: cycleJan2.id,
+      category: "rent",
+      description: "Monthly Rent — January 2027",
+      amount: toPaise(13000),
+      status: "active",
+      createdAt: "2027-01-01T06:00:00Z",
+    },
+    {
+      id: "chg-jan2-elec",
+      cycleId: cycleJan2.id,
+      category: "electricity",
+      description: "Electricity (100 units × ₹8 + ₹150 fixed)",
+      amount: toPaise(950),
+      status: "active",
+      createdAt: "2027-01-01T07:00:00Z",
+    },
+    {
+      id: "chg-jan3-rent",
+      cycleId: cycleJan3.id,
+      category: "rent",
+      description: "Monthly Rent — January 2027",
+      amount: toPaise(10500),
+      status: "active",
+      createdAt: "2027-01-01T06:00:00Z",
+    },
+    {
+      id: "chg-jan3-elec",
+      cycleId: cycleJan3.id,
+      category: "electricity",
+      description: "Electricity (95 units × ₹8 + ₹160 fixed)",
+      amount: toPaise(920),
+      status: "active",
+      createdAt: "2027-01-01T07:00:00Z",
+    },
+    {
+      id: "chg-jan4-rent",
+      cycleId: cycleJan4.id,
+      category: "rent",
+      description: "Monthly Rent — January 2027",
+      amount: toPaise(7500),
+      status: "active",
+      createdAt: "2027-01-01T06:00:00Z",
+    },
+    {
+      id: "chg-jan4-elec",
+      cycleId: cycleJan4.id,
+      category: "electricity",
+      description: "Electricity share (70 units × ₹8 + ₹140 fixed)",
+      amount: toPaise(700),
+      status: "active",
+      createdAt: "2027-01-01T07:00:00Z",
+    },
   ];
 
   const meterReadings: MeterReading[] = [
@@ -216,6 +396,31 @@ function createSeedStore(): MockStore {
       recordedBy: tenantProfile.id,
       verifiedBy: landlordProfile.id,
       createdAt: "2026-12-04T14:20:00Z",
+    },
+    {
+      id: "pay-jan-l2",
+      cycleId: cycleJan2.id,
+      amount: toPaise(13950),
+      method: "upi",
+      reference: "UPI/710023948111",
+      note: "Paid via PhonePe",
+      paidAt: "2027-01-02T11:15:00Z",
+      status: "verified",
+      recordedBy: tenant2.id,
+      verifiedBy: landlordProfile.id,
+      createdAt: "2027-01-02T11:15:00Z",
+    },
+    {
+      id: "pay-jan-l4",
+      cycleId: cycleJan4.id,
+      amount: toPaise(8200),
+      method: "bank_transfer",
+      reference: "IMPS/88492019283",
+      note: "Transferred, awaiting landlord check",
+      paidAt: "2027-01-03T09:40:00Z",
+      status: "pending",
+      recordedBy: tenant4.id,
+      createdAt: "2027-01-03T09:40:00Z",
     },
   ];
 
@@ -314,11 +519,11 @@ function createSeedStore(): MockStore {
   ];
 
   return {
-    profiles: [landlordProfile, tenantProfile],
+    profiles: [landlordProfile, tenantProfile, tenant2, tenant3, tenant4],
     properties: [property1],
-    units: [unit1, unit2],
-    leases: [lease1],
-    billingCycles: [cycleDec, cycleJan],
+    units: [unit1, unit2, unit3, unit4],
+    leases: [lease1, lease2, lease3, lease4],
+    billingCycles: [cycleJan, cycleJan2, cycleJan3, cycleJan4, cycleDec],
     charges,
     meterReadings,
     payments,

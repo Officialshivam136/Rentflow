@@ -19,6 +19,7 @@ export default function BillingPage() {
 
   const [newPeriod, setNewPeriod] = useState("2027-02");
   const [newDueDate, setNewDueDate] = useState("2027-02-05");
+  const [newCycleLeaseId, setNewCycleLeaseId] = useState("");
 
   const [selectedCycleId, setSelectedCycleId] = useState("");
   const [chargeCategory, setChargeCategory] = useState<
@@ -47,7 +48,7 @@ export default function BillingPage() {
     return <div className="p-8 text-center text-sm text-red-600">{error ?? "Error"}</div>;
   }
 
-  const { profile, leases, billingCycles, charges, meterReadings, summary } = data;
+  const { profile, leases, units, profiles, billingCycles, charges, meterReadings, summary } = data;
   const isLandlord = profile.role === "landlord";
   const activeCycleId = selectedCycleId || billingCycles[0]?.id || "";
   const activeCycle = billingCycles.find((c) => c.id === activeCycleId);
@@ -68,7 +69,7 @@ export default function BillingPage() {
     e.preventDefault();
     setFeedback(null);
     setErrMsg(null);
-    const leaseId = leases[0]?.id;
+    const leaseId = newCycleLeaseId || leases[0]?.id;
     if (!leaseId) return;
 
     const res = await fetch("/api/billing-cycles", {
@@ -219,6 +220,13 @@ export default function BillingPage() {
                   (c) => c.cycleId === cycle.id && c.status === "active"
                 );
                 const cycleMeters = meterReadings.filter((m) => m.cycleId === cycle.id);
+                const cycleLease = leases.find((l) => l.id === cycle.leaseId);
+                const cycleUnit = cycleLease
+                  ? units.find((u) => u.id === cycleLease.unitId)
+                  : undefined;
+                const cycleTenant = cycleLease
+                  ? profiles.find((p) => p.id === cycleLease.tenantId)
+                  : undefined;
 
                 return (
                   <div
@@ -234,9 +242,11 @@ export default function BillingPage() {
                           onClick={() => setSelectedCycleId(cycle.id)}
                           className="text-left text-lg font-bold text-[#0F2942] hover:underline cursor-pointer"
                         >
-                          Statement · {cycle.period}
+                          {cycleTenant?.name ?? "Statement"} · {cycle.period}
                         </button>
-                        <div className="text-xs text-slate-500">Due date: {cycle.dueDate}</div>
+                        <div className="text-xs text-slate-500">
+                          {cycleUnit?.label ? `${cycleUnit.label} · ` : ""}Due date: {cycle.dueDate}
+                        </div>
                       </div>
                       <div className="flex items-center gap-3">
                         <StatusBadge status={cycle.status} />

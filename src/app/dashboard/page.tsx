@@ -24,8 +24,10 @@ import { useDashboardData } from "@/hooks/useDashboardData";
 import { formatINR, getPrimarySharePercent, splitAmountByShare } from "@/lib/money";
 
 export default function DashboardPage() {
-  const { data, loading, error } = useDashboardData();
+  const { data, loading, error, refresh } = useDashboardData();
   const [activeTab, setActiveTab] = useState("breakdown");
+  const [tenantFilter, setTenantFilter] = useState("all");
+  const [actionMsg, setActionMsg] = useState<string | null>(null);
 
   if (loading) {
     return (
@@ -57,7 +59,36 @@ export default function DashboardPage() {
     properties,
     documents,
     payments,
+    profiles,
   } = data;
+
+  async function handleQuickVerify(paymentId: string) {
+    const res = await fetch(`/api/payments/${paymentId}/status`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "verified" }),
+    });
+    if (res.ok) {
+      setActionMsg("Payment verified!");
+      await refresh();
+    }
+  }
+
+  async function handleQuickReminder(tenantId: string, tenantName: string) {
+    const res = await fetch("/api/notifications", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "send_reminder",
+        tenantId,
+        message: `Hi ${tenantName}, friendly reminder that your monthly rent cycle is pending.`,
+      }),
+    });
+    if (res.ok) {
+      setActionMsg(`Reminder sent to ${tenantName}.`);
+      await refresh();
+    }
+  }
 
   const isLandlord = profile.role === "landlord";
   const latestCycle = billingCycles[0];
@@ -250,6 +281,180 @@ export default function DashboardPage() {
             </CardContent>
           </Card>
         </FadeIn>
+
+        {/* All Tenants Status Board (Landlord Multi-Tenant View) */}
+        {isLandlord ? (
+          <FadeIn delay={0.16}>
+            <Card>
+              <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <CardTitle>All Tenants — Pending &amp; Paid Status</CardTitle>
+                  <CardDescription>
+                    Track every tenant in one view: see what is paid, pending, overdue, or awaiting verification
+                  </CardDescription>
+                </div>
+                <AnimatedTabs
+                  layoutId="tenant-filter-pill"
+                  value={tenantFilter}
+                  onChange={setTenantFilter}
+                  items={[
+                    { id: "all", label: "All", badge: leases.length },
+                    {
+                      id: "pending",
+                      label: "Pending",
+                      badge: billingCycles.filter((c) => c.status === "pending").length,
+                    },
+                    {
+                      id: "overdue",
+                      label: "Overdue",
+                      badge: billingCycles.filter((c) => c.status === "overdue").length,
+                    },
+                    {
+                      id: "paid",
+                      label: "Paid",
+                      badge: billingCycles.filter(
+                        (c) => c.status === "paid" && c.period === "2027-01"
+                      ).length,
+                    },
+                  ]}
+                />
+              </CardHeader>
+              <CardContent>
+                {actionMsg ? (
+                  <div className="mb-3 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-800">
+                    {actionMsg}
+                  </div>
+                ) : null}
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {leases
+                    .map((lease) => {
+                      const unit = units.find((u) => u.id === lease.unitId);
+                      const tenant = profiles.find((p) => p.id === lease.tenantId);
+                      const cycle = billingCycles.find((c) => c.leaseId === lease.id);
+                      const pendingPayment = cycle
+                        ? payments.find(
+                            (p) => p.cycleId === cycle.id && p.status === "pending"
+                          )
+                        : undefined;
+                      const verifiedPaid = cycle
+                        ? payments
+                            .filter(
+                              (p) => p.cycleId === cycle.id && p.status === "verified"
+                            )
+                            .reduce((s, p) => s + p.amount, 0)
+                        : 0;
+                      const pendingAmount = cycle
+                        ? Math.max(0, cycle.total - verifiedPaid)
+                        : 0;
+                      return {
+                        lease,
+                        unit,
+                        tenant,
+                        cycle,
+                        pendingPayment,
+                        verifiedPaid,
+                        pendingAmount,
+                      };
+                    })
+                    .filter((row) => {
+                      if (tenantFilter === "all") return true;
+                      return row.cycle?.status === tenantFilter;
+                    })
+                    .map(
+                      ({
+                        lease,
+                        unit,
+                        tenant,
+                        cycle,
+                        pendingPayment,
+                        verifiedPaid,
+                        pendingAmount,
+                      }) => (
+                        <InteractiveCard key={lease.id} className="p-4 flex flex-col justify-between gap-3">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <div className="text-sm font-bold text-[#0F2942]">
+                                {tenant?.name ?? "Unassigned Tenant"}
+                              </div>
+                              <div className="text-xs text-slate-500">
+                                {unit?.label ?? "Unit"} · {tenant?.phone ?? "No phone"}
+                              </div>
+                            </div>
+                            {cycle ? <StatusBadge status={cycle.status} /> : null}
+                          </div>
+
+                          <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 border border-slate-200/70 p-2.5 text-xs">
+                            <div>
+                              <div className="text-slate-500">Total Bill</div>
+                              <div className="font-bold text-slate-900 tabular-nums">
+                                {formatINR(cycle?.total ?? lease.rentAmount)}
+                              </div>
+                            </div>
+                            <div>
+                              <div className="text-slate-500">Paid</div>
+                              <div className="font-bold text-teal-600 tabular-nums">
+                                {formatINR(verifiedPaid)}
+                              </div>
+                            </div>
+                            <div>
+                              <div className="text-slate-500">Pending</div>
+                              <div
+                                className={`font-bold tabular-nums ${
+                                  pendingAmount > 0 ? "text-amber-600" : "text-slate-400"
+                                }`}
+                              >
+                                {formatINR(pendingAmount)}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <span className="text-[11px] text-slate-500">
+                              {cycle ? `${cycle.period} · Due ${cycle.dueDate}` : "No cycle"}
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              {pendingPayment ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleQuickVerify(pendingPayment.id)}
+                                  className="rounded-lg bg-teal-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-teal-700 cursor-pointer"
+                                >
+                                  Verify {formatINR(pendingPayment.amount)}
+                                </button>
+                              ) : pendingAmount > 0 && tenant ? (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleQuickReminder(tenant.id, tenant.name)
+                                  }
+                                  className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-100 cursor-pointer"
+                                >
+                                  Remind
+                                </button>
+                              ) : null}
+                              <Link
+                                href="/billing"
+                                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                              >
+                                Bills
+                              </Link>
+                              <Link
+                                href="/payments"
+                                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                              >
+                                Ledger
+                              </Link>
+                            </div>
+                          </div>
+                        </InteractiveCard>
+                      )
+                    )}
+                </div>
+              </CardContent>
+            </Card>
+          </FadeIn>
+        ) : null}
 
         {/* All Functionalities Visible: Interactive Action Hub */}
         <FadeIn delay={0.18}>
