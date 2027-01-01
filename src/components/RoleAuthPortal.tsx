@@ -5,8 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   Building2,
-  KeyRound,
-  Mail,
+  Lock,
   Phone,
   ShieldCheck,
   User,
@@ -21,14 +20,11 @@ export function RoleAuthPortal({
   const router = useRouter();
   const isLandlord = fixedRole === "landlord";
 
+  const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [phone, setPhone] = useState("");
-  const [otp, setOtp] = useState("");
-  const [inviteCode, setInviteCode] = useState("");
-  const [step, setStep] = useState<"request" | "verify">("request");
-  const [devOtpPreview, setDevOtpPreview] = useState<string | null>(null);
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,76 +34,68 @@ export function RoleAuthPortal({
       .then((d) => {
         if (d.authenticated && d.profile?.role === fixedRole) {
           router.replace("/dashboard");
-          return;
-        }
-        const params = new URLSearchParams(window.location.search);
-        const codeParam = params.get("code");
-        if (codeParam) {
-          setInviteCode(codeParam);
         }
       })
       .catch(() => {});
   }, [fixedRole, router]);
 
-  async function handleSendOtp(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true);
-    setError(null);
-    setStatusMsg(null);
-    try {
-      const res = await fetch("/api/auth/send-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          role: fixedRole,
-          email: email.trim(),
-          phone: phone.trim() || undefined,
-          name: name.trim() || undefined,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error ?? "Failed to send verification OTP");
-        setLoading(false);
-        return;
-      }
-      setDevOtpPreview(data.devOtpPreview ?? null);
-      setStatusMsg(data.message ?? "Verification code sent to your email!");
-      setStep("verify");
-    } catch {
-      setError("Network error while sending OTP");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleVerifyOtp(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/auth/verify-otp", {
+      const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           role: fixedRole,
-          email: email.trim(),
-          phone: phone.trim() || undefined,
+          mode,
+          username: username.trim(),
+          password,
           name: name.trim() || undefined,
-          inviteCode: inviteCode.trim() || undefined,
-          otp: otp.trim(),
+          phone: phone.trim() || undefined,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? "Invalid or expired OTP");
+        setError(data.error ?? "Authentication failed");
         setLoading(false);
         return;
       }
       router.push("/dashboard");
       router.refresh();
     } catch {
-      setError("Network error while verifying OTP");
+      setError("Network error while signing in");
+      setLoading(false);
+    }
+  }
+
+  async function handleGoogleSignIn() {
+    const email = window.prompt(
+      `Enter your Google Email to sign in as ${isLandlord ? "Landlord" : "Tenant"}:`
+    );
+    if (!email) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/auth/google", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          role: fixedRole,
+          email: email.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Google sign-in failed");
+        setLoading(false);
+        return;
+      }
+      router.push("/dashboard");
+      router.refresh();
+    } catch {
+      setError("Network error during Google sign-in");
       setLoading(false);
     }
   }
@@ -154,154 +142,172 @@ export function RoleAuthPortal({
           </span>
         </div>
 
-        {step === "request" ? (
-          <form onSubmit={handleSendOtp} className="space-y-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Full Name
-              </label>
-              <div className="relative">
-                <User className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm"
-                  placeholder="Enter your full name"
-                />
-              </div>
-            </div>
+        {/* Mode Toggle */}
+        <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1 mb-4">
+          <button
+            type="button"
+            onClick={() => {
+              setMode("login");
+              setError(null);
+            }}
+            className={`rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer ${
+              mode === "login"
+                ? "bg-white text-[#0F2942] shadow-xs"
+                : "text-slate-600"
+            }`}
+          >
+            Sign In
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode("register");
+              setError(null);
+            }}
+            className={`rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer ${
+              mode === "register"
+                ? "bg-white text-[#0F2942] shadow-xs"
+                : "text-slate-600"
+            }`}
+          >
+            Create Account
+          </button>
+        </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Email Address (for verification)
-              </label>
-              <div className="relative">
-                <Mail className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm"
-                  placeholder="you@example.com"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Mobile Number
-              </label>
-              <div className="relative">
-                <Phone className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
-                <input
-                  type="text"
-                  required
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm"
-                  placeholder="+91 98765 43210"
-                />
-              </div>
-            </div>
-
-            {!isLandlord ? (
+        <form onSubmit={handleSubmit} className="space-y-3">
+          {mode === "register" ? (
+            <>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Landlord Invite Code (optional, e.g. RNT-4A2B)
+                  Full Name
                 </label>
-                <input
-                  type="text"
-                  value={inviteCode}
-                  onChange={(e) => setInviteCode(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono uppercase"
-                  placeholder="RNT-XXXX"
-                />
+                <div className="relative">
+                  <User className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
+                  <input
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm"
+                    placeholder="Enter your full name"
+                  />
+                </div>
               </div>
-            ) : null}
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Mobile Number
+                </label>
+                <div className="relative">
+                  <Phone className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
+                  <input
+                    type="text"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm"
+                    placeholder="+91 98765 43210"
+                  />
+                </div>
+              </div>
+            </>
+          ) : null}
 
-            {error ? (
-              <p className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
-                {error}
-              </p>
-            ) : null}
-
-            <motion.button
-              whileHover={{ scale: 1.01 }}
-              whileTap={{ scale: 0.98 }}
-              type="submit"
-              disabled={loading}
-              className={`w-full rounded-xl py-2.5 text-sm font-semibold text-white cursor-pointer ${
-                isLandlord
-                  ? "bg-blue-600 hover:bg-blue-700"
-                  : "bg-teal-600 hover:bg-teal-700"
-              }`}
-            >
-              {loading ? "Sending Verification OTP..." : "Verify Email & Continue"}
-            </motion.button>
-          </form>
-        ) : (
-          <form onSubmit={handleVerifyOtp} className="space-y-3">
-            {statusMsg ? (
-              <div className="rounded-lg bg-teal-50 border border-teal-200 px-3 py-2 text-xs text-teal-800">
-                {statusMsg}
-              </div>
-            ) : null}
-            {devOtpPreview ? (
-              <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900">
-                Email OTP Code: <strong className="font-mono text-sm">{devOtpPreview}</strong>
-              </div>
-            ) : null}
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Enter 6-Digit Email OTP
-              </label>
-              <div className="relative">
-                <KeyRound className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
-                <input
-                  type="text"
-                  required
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm font-mono tracking-widest"
-                  placeholder="6-digit OTP"
-                />
-              </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Username or Email
+            </label>
+            <div className="relative">
+              <User className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                required
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm"
+                placeholder="username or you@example.com"
+              />
             </div>
+          </div>
 
-            {error ? (
-              <p className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
-                {error}
-              </p>
-            ) : null}
-
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setStep("request")}
-                className="rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-semibold text-slate-700 cursor-pointer"
-              >
-                Back
-              </button>
-              <motion.button
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.98 }}
-                type="submit"
-                disabled={loading}
-                className="flex-1 rounded-xl bg-teal-600 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 cursor-pointer"
-              >
-                {loading ? "Verifying..." : "Verify & Sign In"}
-              </motion.button>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Password
+            </label>
+            <div className="relative">
+              <Lock className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm"
+                placeholder="Enter password"
+              />
             </div>
-          </form>
-        )}
+          </div>
+
+          {error ? (
+            <p className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+              {error}
+            </p>
+          ) : null}
+
+          <motion.button
+            whileHover={{ scale: 1.01 }}
+            whileTap={{ scale: 0.98 }}
+            type="submit"
+            disabled={loading}
+            className={`w-full rounded-xl py-2.5 text-sm font-semibold text-white cursor-pointer ${
+              isLandlord
+                ? "bg-blue-600 hover:bg-blue-700"
+                : "bg-teal-600 hover:bg-teal-700"
+            }`}
+          >
+            {loading
+              ? "Please wait..."
+              : mode === "login"
+              ? "Sign In"
+              : "Create Account"}
+          </motion.button>
+        </form>
+
+        <div className="my-4 flex items-center gap-2 text-xs text-slate-400">
+          <div className="h-px flex-1 bg-slate-200" />
+          <span>or</span>
+          <div className="h-px flex-1 bg-slate-200" />
+        </div>
+
+        <motion.button
+          whileHover={{ scale: 1.01 }}
+          whileTap={{ scale: 0.98 }}
+          type="button"
+          disabled={loading}
+          onClick={handleGoogleSignIn}
+          className="w-full flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
+        >
+          <svg className="h-4 w-4" viewBox="0 0 24 24">
+            <path
+              fill="#4285F4"
+              d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"
+            />
+            <path
+              fill="#34A853"
+              d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"
+            />
+            <path
+              fill="#FBBC05"
+              d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"
+            />
+            <path
+              fill="#EA4335"
+              d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"
+            />
+          </svg>
+          Continue with Google
+        </motion.button>
 
         <div className="mt-5 border-t border-slate-200 pt-4 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
           <ShieldCheck className="h-3.5 w-3.5 text-teal-600" />
-          Email-verified {fixedRole} authentication
+          Protected {fixedRole} account
         </div>
       </motion.div>
     </div>

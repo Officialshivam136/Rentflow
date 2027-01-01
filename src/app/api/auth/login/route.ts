@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getMockStore } from "@/lib/mock-db";
+import { getMockStore, saveMockStore } from "@/lib/mock-db";
 import { MOCK_SESSION_COOKIE } from "@/lib/auth";
 
 const loginSchema = z.object({
   role: z.enum(["landlord", "tenant"]),
-  phone: z.string().trim().optional(),
-  otp: z.string().trim().optional(),
+  username: z.string().trim().min(2, "Username or email is required"),
+  password: z.string().min(4, "Password must be at least 4 characters"),
   name: z.string().trim().optional(),
+  phone: z.string().trim().optional(),
+  mode: z.enum(["login", "register"]).default("login"),
 });
 
 export async function POST(request: NextRequest) {
@@ -16,43 +18,55 @@ export async function POST(request: NextRequest) {
 
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Invalid login payload", issues: parsed.error.issues },
+      { error: parsed.error.issues[0]?.message ?? "Invalid login payload" },
       { status: 400 }
     );
   }
 
-  const { role, phone, otp, name } = parsed.data;
-
-  // In mock mode, if OTP is provided, require 123456
-  if (otp !== undefined && otp !== "" && otp !== "123456") {
-    return NextResponse.json(
-      { error: "Invalid OTP. Use 123456 for local demo mode." },
-      { status: 401 }
-    );
-  }
-
+  const { role, username, password, name, phone, mode } = parsed.data;
+  const normalized = username.toLowerCase();
   const store = getMockStore();
-  let profile = store.profiles.find((p) => p.role === role);
 
-  if (phone && phone.length >= 6) {
-    const byPhone = store.profiles.find((p) => p.phone === phone && p.role === role);
-    if (byPhone) {
-      profile = byPhone;
-    } else if (name && name.trim().length >= 2) {
-      profile = {
-        id: `prof-${Date.now()}`,
-        userId: `user-${Date.now()}`,
-        role,
-        name: name.trim(),
-        phone,
-        createdAt: new Date().toISOString(),
-      };
-      store.profiles.push(profile);
+  let profile = store.profiles.find(
+    (p) =>
+      p.role === role &&
+      (p.email?.toLowerCase() === normalized ||
+        p.name.toLowerCase() === normalized ||
+        p.phone === username)
+  );
+
+  if (mode === "register") {
+    if (profile) {
+      return NextResponse.json(
+        { error: "An account with this username/email already exists. Please sign in." },
+        { status: 409 }
+      );
     }
-  }
-
-  if (!profile) {
-    return NextResponse.json({ error: "Profile not found" }, { status: 404 });
+    profile = {
+      id: `prof-${Date.now()}`,
+      userId: `user-${Date.now()}`,
+      role,
+      name: name?.trim() || username,
+      phone: phone?.trim() || "",
+      email: username.includes("@") ? username : undefined,
+      password,
+      createdAt: new Date().toISOString(),
+    };
+    store.profiles.push(profile);
+    saveMockStore();
+  } else {
+    if (!profile) {
+      return NextResponse.json(
+        { error: "Account not found. Switch to Create Account to register." },
+        { status: 401 }
+      );
+    }
+    if (profile.password && profile.password !== password) {
+      return NextResponse.json(
+        { error: "Incorrect password." },
+        { status: 401 }
+      );
+    }
   }
 
   const response = NextResponse.json({ profile });
