@@ -1,12 +1,22 @@
 "use client";
 
 import React, { useState } from "react";
-import { BellRing, CheckCircle2, CreditCard, ShieldAlert } from "lucide-react";
+import {
+  BadgeCheck,
+  BellRing,
+  CheckCircle2,
+  CreditCard,
+  Printer,
+  Share2,
+  ShieldAlert,
+  X,
+} from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { EmptyState } from "@/components/EmptyState";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import { formatINR, toPaise } from "@/lib/money";
+import { Payment } from "@/lib/types";
 
 export default function PaymentsPage() {
   const { data, loading, error, refresh } = useDashboardData();
@@ -18,6 +28,7 @@ export default function PaymentsPage() {
   const [note, setNote] = useState("");
   const [proofUrl, setProofUrl] = useState("");
   const [uploadingProof, setUploadingProof] = useState(false);
+  const [invoicePayment, setInvoicePayment] = useState<Payment | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
 
@@ -28,7 +39,8 @@ export default function PaymentsPage() {
     return <div className="p-8 text-center text-sm text-red-600">{error ?? "Error"}</div>;
   }
 
-  const { profile, billingCycles, payments, leases, summary } = data;
+  const { profile, billingCycles, payments, leases, units, properties, profiles, summary } =
+    data;
   const isLandlord = profile.role === "landlord";
   const selectedCycleId = cycleId || billingCycles[0]?.id || "";
 
@@ -60,7 +72,7 @@ export default function PaymentsPage() {
     setNote("");
     setFeedback(
       isLandlord
-        ? "Payment recorded and verified."
+        ? "Payment recorded & verified! Verified check and invoice are now available to the tenant."
         : "Payment submitted! Waiting for landlord verification."
     );
     await refresh();
@@ -78,7 +90,11 @@ export default function PaymentsPage() {
       body: JSON.stringify({ status }),
     });
     if (res.ok) {
-      setFeedback(`Payment marked ${status}.`);
+      setFeedback(
+        status === "verified"
+          ? "Payment verified! Verified check is now visible on the tenant's app and invoice is ready to share."
+          : `Payment marked ${status}.`
+      );
       await refresh();
     }
   }
@@ -92,13 +108,57 @@ export default function PaymentsPage() {
       body: JSON.stringify({
         action: "send_reminder",
         tenantId,
-        message: "Reminder: Your January 2027 rent statement is due.",
+        message: "Reminder: Your monthly rent statement is due.",
       }),
     });
     if (res.ok) {
       setFeedback("Payment reminder sent to tenant.");
       await refresh();
     }
+  }
+
+  function buildInvoiceDetails(pay: Payment) {
+    const cycle = billingCycles.find((c) => c.id === pay.cycleId);
+    const lease = cycle ? leases.find((l) => l.id === cycle.leaseId) : undefined;
+    const unit = lease ? units.find((u) => u.id === lease.unitId) : undefined;
+    const property = unit ? properties.find((p) => p.id === unit.propertyId) : undefined;
+    const tenant = lease ? profiles.find((p) => p.id === lease.tenantId) : undefined;
+    const invoiceNo = `INV-${cycle?.period ?? "2027"}-${pay.id.slice(-4).toUpperCase()}`;
+
+    const text = [
+      `RENTFLOW MONTH-END RECEIPT (${invoiceNo})`,
+      `Status: VERIFIED & RECEIVED`,
+      `Property: ${property?.name ?? "RentFlow Property"} (${unit?.label ?? "Unit"})`,
+      `Tenant: ${tenant?.name ?? "Tenant"}`,
+      `Billing Period: ${cycle?.period ?? "-"}`,
+      `Amount Received: ${formatINR(pay.amount)}`,
+      `Method: ${pay.method.toUpperCase()}${pay.reference ? ` (Ref: ${pay.reference})` : ""}`,
+      `Paid Date: ${new Date(pay.paidAt).toLocaleDateString("en-IN")}`,
+    ].join("\n");
+
+    return { cycle, unit, property, tenant, invoiceNo, text };
+  }
+
+  async function handleShareInvoice(pay: Payment) {
+    const { invoiceNo, text } = buildInvoiceDetails(pay);
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({
+          title: `RentFlow Invoice ${invoiceNo}`,
+          text,
+        });
+        return;
+      } catch {
+        // Fallback to modal + copy
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      setFeedback(`Invoice ${invoiceNo} copied to clipboard!`);
+    } catch {
+      // Open modal anyway
+    }
+    setInvoicePayment(pay);
   }
 
   return (
@@ -108,7 +168,7 @@ export default function PaymentsPage() {
           <div>
             <h1 className="text-2xl font-bold text-[#0F2942]">Payment Ledger</h1>
             <p className="text-sm text-slate-600">
-              Record external UPI, bank transfer, or cash payments with reference &amp; proof.
+              Record external UPI, bank transfer, or cash payments and share month-end invoices.
             </p>
           </div>
           {isLandlord ? (
@@ -146,22 +206,32 @@ export default function PaymentsPage() {
             ) : (
               payments.map((pay) => {
                 const cycle = billingCycles.find((c) => c.id === pay.cycleId);
+                const lease = cycle ? leases.find((l) => l.id === cycle.leaseId) : undefined;
+                const tenant = lease ? profiles.find((p) => p.id === lease.tenantId) : undefined;
+
                 return (
                   <div
                     key={pay.id}
                     className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
                   >
                     <div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-lg font-bold text-[#0F2942] tabular-nums">
                           {formatINR(pay.amount)}
                         </span>
-                        <StatusBadge status={pay.status} />
+                        {pay.status === "verified" ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 border border-teal-200 px-2.5 py-0.5 text-xs font-bold text-teal-700">
+                            <BadgeCheck className="h-3.5 w-3.5" /> Verified ✓
+                          </span>
+                        ) : (
+                          <StatusBadge status={pay.status} />
+                        )}
                         <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium uppercase text-slate-600">
                           {pay.method.replace("_", " ")}
                         </span>
                       </div>
                       <div className="text-xs text-slate-600 mt-1">
+                        {tenant ? <strong>{tenant.name} · </strong> : null}
                         Cycle: <strong>{cycle?.period ?? pay.cycleId}</strong> · Paid{" "}
                         {new Date(pay.paidAt).toLocaleDateString("en-IN", {
                           day: "2-digit",
@@ -175,24 +245,45 @@ export default function PaymentsPage() {
                       ) : null}
                     </div>
 
-                    {isLandlord && pay.status === "pending" ? (
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => handleVerify(pay.id, "verified")}
-                          className="inline-flex items-center gap-1 rounded-xl bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700 cursor-pointer"
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5" /> Verify
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleVerify(pay.id, "disputed")}
-                          className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
-                        >
-                          <ShieldAlert className="h-3.5 w-3.5" /> Dispute
-                        </button>
-                      </div>
-                    ) : null}
+                    <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                      {pay.status === "verified" ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setInvoicePayment(pay)}
+                            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                          >
+                            View Invoice
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleShareInvoice(pay)}
+                            className="inline-flex items-center gap-1 rounded-xl bg-[#0F2942] px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                          >
+                            <Share2 className="h-3.5 w-3.5" /> Share Invoice
+                          </button>
+                        </>
+                      ) : null}
+
+                      {isLandlord && pay.status === "pending" ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleVerify(pay.id, "verified")}
+                            className="inline-flex items-center gap-1 rounded-xl bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700 cursor-pointer"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" /> Verify
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleVerify(pay.id, "disputed")}
+                            className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
+                          >
+                            <ShieldAlert className="h-3.5 w-3.5" /> Dispute
+                          </button>
+                        </>
+                      ) : null}
+                    </div>
                   </div>
                 );
               })
@@ -218,11 +309,16 @@ export default function PaymentsPage() {
                 onChange={(e) => setCycleId(e.target.value)}
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
               >
-                {billingCycles.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.period} — {formatINR(c.total)} ({c.status})
-                  </option>
-                ))}
+                {billingCycles.map((c) => {
+                  const l = leases.find((x) => x.id === c.leaseId);
+                  const t = l ? profiles.find((p) => p.id === l.tenantId) : undefined;
+                  return (
+                    <option key={c.id} value={c.id}>
+                      {t ? `${t.name} · ` : ""}
+                      {c.period} — {formatINR(c.total)} ({c.status})
+                    </option>
+                  );
+                })}
               </select>
             </div>
 
@@ -316,6 +412,92 @@ export default function PaymentsPage() {
             </button>
           </form>
         </div>
+
+        {/* Month-End Receipt / Invoice Modal */}
+        {invoicePayment ? (() => {
+          const { cycle, unit, property, tenant, invoiceNo } =
+            buildInvoiceDetails(invoicePayment);
+          return (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+              <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 border border-teal-200 px-2.5 py-0.5 text-xs font-bold text-teal-700">
+                      <BadgeCheck className="h-3.5 w-3.5" /> Amount Received · Verified
+                    </span>
+                    <h3 className="mt-2 text-lg font-bold text-[#0F2942]">
+                      Month-End Invoice ({invoiceNo})
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setInvoicePayment(null)}
+                    className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 cursor-pointer"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+
+                <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Property</span>
+                    <span className="font-semibold text-slate-900">
+                      {property?.name ?? "RentFlow"} · {unit?.label ?? "Unit"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Tenant</span>
+                    <span className="font-semibold text-slate-900">
+                      {tenant?.name ?? "Tenant"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Billing Month</span>
+                    <span className="font-semibold text-slate-900">
+                      {cycle?.period ?? "-"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Method / Ref</span>
+                    <span className="font-semibold text-slate-900">
+                      {invoicePayment.method.toUpperCase()}
+                      {invoicePayment.reference ? ` · ${invoicePayment.reference}` : ""}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Paid On</span>
+                    <span className="font-semibold text-slate-900">
+                      {new Date(invoicePayment.paidAt).toLocaleDateString("en-IN")}
+                    </span>
+                  </div>
+                  <div className="border-t border-slate-200 pt-2 flex justify-between text-sm font-bold text-[#0F2942]">
+                    <span>Total Amount Received</span>
+                    <span className="tabular-nums">
+                      {formatINR(invoicePayment.amount)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    <Printer className="h-4 w-4" /> Print / PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleShareInvoice(invoicePayment)}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0F2942] py-2.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                  >
+                    <Share2 className="h-4 w-4" /> Share Invoice
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })() : null}
       </div>
     </AppShell>
   );
