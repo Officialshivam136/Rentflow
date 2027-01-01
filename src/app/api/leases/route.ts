@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { addAuditLog, getMockStore } from "@/lib/mock-db";
+import { addAuditLog, getMockStore, saveMockStore } from "@/lib/mock-db";
 import { createLeaseSchema } from "@/lib/validation";
 
 export async function POST(request: NextRequest) {
@@ -34,13 +34,43 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Forbidden: Not your property" }, { status: 403 });
   }
 
-  // Link demo tenant if no tenantId provided, or keep pending_invite
-  const tenantId = parsed.data.tenantId ?? "prof-tenant-1";
+  // Create or find tenant profile if tenantName + tenantPhone provided
+  let tenantId = parsed.data.tenantId ?? null;
+  const tenantName = typeof body?.tenantName === "string" ? body.tenantName.trim() : "";
+  const tenantPhone = typeof body?.tenantPhone === "string" ? body.tenantPhone.trim() : "";
+  const kycDocUrl = typeof body?.kycDocUrl === "string" ? body.kycDocUrl.trim() : undefined;
+
+  if (!tenantId && tenantName && tenantPhone) {
+    const existingTenant = store.profiles.find(
+      (p) => p.role === "tenant" && p.phone === tenantPhone
+    );
+    if (existingTenant) {
+      tenantId = existingTenant.id;
+    } else {
+      const newTenant = {
+        id: `prof-tenant-${Date.now()}`,
+        userId: `user-tenant-${Date.now()}`,
+        role: "tenant" as const,
+        name: tenantName,
+        phone: tenantPhone,
+        createdAt: new Date().toISOString(),
+      };
+      store.profiles.push(newTenant);
+      tenantId = newTenant.id;
+    }
+  } else if (!tenantId) {
+    tenantId = "prof-tenant-1";
+  }
+
+  const inviteCode = `RNT-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+
   const lease = {
     id: `lease-${Date.now()}`,
     unitId: unit.id,
     tenantId,
-    inviteContact: parsed.data.inviteContact,
+    inviteContact: tenantPhone || parsed.data.inviteContact,
+    inviteCode,
+    kycDocUrl,
     rentAmount: parsed.data.rentAmount,
     deposit: parsed.data.deposit,
     dueDay: parsed.data.dueDay,
@@ -55,16 +85,17 @@ export async function POST(request: NextRequest) {
 
   store.leases.push(lease);
   unit.status = "occupied";
+  saveMockStore();
 
   addAuditLog(store, {
     leaseId: lease.id,
     actorId: profile.id,
     actorName: profile.name,
-    action: "CREATED_LEASE",
+    action: "ONBOARDED_TENANT",
     entityType: "lease",
     entityId: lease.id,
-    metadata: { unitLabel: unit.label, rentAmount: lease.rentAmount },
+    metadata: { unitLabel: unit.label, rentAmount: lease.rentAmount, inviteCode },
   });
 
-  return NextResponse.json({ lease }, { status: 201 });
+  return NextResponse.json({ lease, inviteCode }, { status: 201 });
 }

@@ -55,6 +55,7 @@ export async function POST(request: NextRequest) {
     id: `unit-${Date.now()}`,
     propertyId: property.id,
     label: parsed.data.unitLabel || "Unit 1",
+    floor: typeof body?.floor === "string" && body.floor.trim() ? body.floor.trim() : "Ground Floor",
     occupancyType: "entire_unit",
     status: "vacant" as const,
     createdAt: new Date().toISOString(),

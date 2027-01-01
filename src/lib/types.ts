@@ -47,6 +47,7 @@ export interface Unit {
   id: string;
   propertyId: string;
   label: string;
+  floor?: string;
   occupancyType: string;
   status: UnitStatus;
   createdAt: string;
@@ -67,6 +68,8 @@ export interface Lease {
   coTenants?: CoTenant[];
   inviteContact?: string;
   inviteToken?: string;
+  inviteCode?: string;
+  kycDocUrl?: string;
   rentAmount: number; // integer paise
   deposit: number; // integer paise
   dueDay: number; // 1..28
@@ -166,6 +169,27 @@ export interface NotificationItem {
   type: "info" | "bill" | "payment" | "reminder" | "request";
   read: boolean;
   createdAt: string;
+}
+
+export interface Announcement {
+  id: string;
+  authorId: string;
+  scope: "all_properties" | "property" | "floor" | "unit";
+  propertyId?: string;
+  floor?: string;
+  unitId?: string;
+  targetLabel: string;
+  title: string;
+  message: string;
+  recipientTenantIds: string[];
+  createdAt: string;
+}
+
+export interface AnnouncementRead {
+  id: string;
+  announcementId: string;
+  tenantId: string;
+  readAt: string;
 }
 
 export interface AuditLog {

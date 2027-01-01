@@ -1,25 +1,28 @@
 "use client";
 
 import React, { useState } from "react";
-import { Building2, Calculator, FileText, Printer, Upload, Zap } from "lucide-react";
+import { Building2, Calculator, FileText, Printer, Send, Upload, Zap } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { EmptyState } from "@/components/EmptyState";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useDashboardData } from "@/hooks/useDashboardData";
-import {
-  calculateElectricityBill,
-  formatINR,
-  getPrimarySharePercent,
-  splitAmountByShare,
-  toPaise,
-} from "@/lib/money";
+import { calculateElectricityBill, formatINR, toPaise } from "@/lib/money";
 
 export default function BillingPage() {
   const { data, loading, error, refresh } = useDashboardData();
 
   const [selectedCycleId, setSelectedCycleId] = useState("");
 
-  // Tenant Meter & Bill Upload state
+  // Landlord Invoice Generator state
+  const [invLeaseId, setInvLeaseId] = useState("");
+  const [invPeriod, setInvPeriod] = useState("2027-02");
+  const [invDueDate, setInvDueDate] = useState("2027-02-05");
+  const [invWaterRupees, setInvWaterRupees] = useState("400");
+  const [invMaintRupees, setInvMaintRupees] = useState("500");
+  const [invLateFeeRupees, setInvLateFeeRupees] = useState("0");
+  const [invPrevBalRupees, setInvPrevBalRupees] = useState("0");
+
+  // Shared Electricity Meter state
   const [prevReading, setPrevReading] = useState("4455");
   const [currReading, setCurrReading] = useState("4615");
   const [rateRupees, setRateRupees] = useState("8");
@@ -33,7 +36,7 @@ export default function BillingPage() {
   if (loading) {
     return (
       <div className="p-8 text-center text-sm text-slate-600">
-        Loading bills &amp; meter readings...
+        Loading bills &amp; invoices...
       </div>
     );
   }
@@ -54,8 +57,9 @@ export default function BillingPage() {
   } = data;
 
   const isLandlord = profile.role === "landlord";
+  const selectedInvLease = leases.find((l) => l.id === invLeaseId) ?? leases[0];
 
-  // For Landlord: ONLY show cycles where the tenant has uploaded a meter reading or payment/bill proof
+  // For Landlord: show bills where tenant uploaded proof/meter OR landlord generated invoice
   const visibleCycles = isLandlord
     ? billingCycles.filter((cycle) => {
         const hasTenantMeter = meterReadings.some(
@@ -64,7 +68,12 @@ export default function BillingPage() {
             (m.submittedByRole === "tenant" || Boolean(m.proofUrl))
         );
         const hasTenantPayment = payments.some((p) => p.cycleId === cycle.id);
-        return cycle.submittedByRole === "tenant" || hasTenantMeter || hasTenantPayment;
+        return (
+          cycle.submittedByRole === "tenant" ||
+          cycle.submittedByRole === "landlord" ||
+          hasTenantMeter ||
+          hasTenantPayment
+        );
       })
     : billingCycles;
 
@@ -81,6 +90,46 @@ export default function BillingPage() {
     });
   } catch {
     liveMeterPreview = null;
+  }
+
+  async function handleGenerateInvoice(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedInvLease) return;
+    setFeedback(null);
+    setErrMsg(null);
+
+    const res = await fetch("/api/invoices/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        leaseId: selectedInvLease.id,
+        period: invPeriod,
+        dueDate: invDueDate,
+        baseRentPaise: selectedInvLease.rentAmount,
+        electricity:
+          liveMeterPreview
+            ? {
+                previous: liveMeterPreview.previous,
+                current: liveMeterPreview.current,
+                ratePaise: liveMeterPreview.ratePaise,
+                fixedChargePaise: liveMeterPreview.fixedChargePaise,
+              }
+            : undefined,
+        waterPaise: toPaise(Number(invWaterRupees) || 0),
+        maintenancePaise: toPaise(Number(invMaintRupees) || 0),
+        lateFeePaise: toPaise(Number(invLateFeeRupees) || 0),
+        previousBalancePaise: toPaise(Number(invPrevBalRupees) || 0),
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setErrMsg(json.error ?? "Failed to generate invoice");
+      return;
+    }
+    setFeedback(
+      `Invoice generated & sent to Tenant App (${formatINR(json.cycle.total)}) for ${invPeriod}.`
+    );
+    await refresh();
   }
 
   async function handleSaveMeterToCycle(e: React.FormEvent) {
@@ -121,11 +170,11 @@ export default function BillingPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-[#0F2942]">
-              {isLandlord ? "Bills (Rent & Electricity)" : "My Bills & Meter Upload"}
+              {isLandlord ? "Invoices & Bills (Rent & Electricity)" : "My Bills & Meter Upload"}
             </h1>
             <p className="text-sm text-slate-600">
               {isLandlord
-                ? "Rent and electricity bills are shown in separate sections for tenant-uploaded records."
+                ? "Generate monthly invoices or review tenant-uploaded rent & electricity bills."
                 : "Rent and electricity are shown separately. Upload your meter reading & photo below."}
             </p>
           </div>
@@ -150,13 +199,184 @@ export default function BillingPage() {
           </div>
         ) : null}
 
+        {/* LANDLORD: Monthly Invoice Generator */}
+        {isLandlord && selectedInvLease ? (
+          <form
+            onSubmit={handleGenerateInvoice}
+            className="rounded-3xl bg-white border border-slate-200 p-5 shadow-sm space-y-4"
+          >
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <div className="flex items-center gap-2 font-bold text-[#0F2942]">
+                <Send className="h-4 w-4 text-blue-600" />
+                <span>Monthly Invoice Generator</span>
+              </div>
+              <span className="text-xs text-slate-500">
+                Auto-fills Base Rent ({formatINR(selectedInvLease.rentAmount)}) + notifies Tenant App
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="text-[11px] font-semibold text-slate-600">Unit &amp; Tenant</label>
+                <select
+                  value={invLeaseId || selectedInvLease.id}
+                  onChange={(e) => setInvLeaseId(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
+                >
+                  {leases.map((l) => {
+                    const u = units.find((x) => x.id === l.unitId);
+                    const t = profiles.find((p) => p.id === l.tenantId);
+                    return (
+                      <option key={l.id} value={l.id}>
+                        {u?.label ?? l.unitId} — {t?.name ?? "Tenant"} ({formatINR(l.rentAmount)})
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold text-slate-600">Billing Month</label>
+                <input
+                  type="month"
+                  value={invPeriod}
+                  onChange={(e) => setInvPeriod(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold text-slate-600">Due Date</label>
+                <input
+                  type="date"
+                  value={invDueDate}
+                  onChange={(e) => setInvDueDate(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label className="text-[11px] font-semibold text-slate-600">Prev Meter</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={prevReading}
+                  onChange={(e) => setPrevReading(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold text-slate-600">Curr Meter</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={currReading}
+                  onChange={(e) => setCurrReading(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold text-slate-600">Rate (₹/unit)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={rateRupees}
+                  onChange={(e) => setRateRupees(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold text-slate-600">Fixed (₹)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={fixedRupees}
+                  onChange={(e) => setFixedRupees(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label className="text-[11px] font-semibold text-slate-600">Water (₹)</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={invWaterRupees}
+                  onChange={(e) => setInvWaterRupees(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold text-slate-600">Maintenance (₹)</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={invMaintRupees}
+                  onChange={(e) => setInvMaintRupees(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold text-slate-600">Late Fee (₹)</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={invLateFeeRupees}
+                  onChange={(e) => setInvLateFeeRupees(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold text-slate-600">Prev Balance (₹)</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={invPrevBalRupees}
+                  onChange={(e) => setInvPrevBalRupees(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs">
+              <span>
+                Electricity:{" "}
+                <strong>
+                  {liveMeterPreview ? formatINR(liveMeterPreview.billAmountPaise) : "Invalid meter"}
+                </strong>{" "}
+                · Estimated Invoice Total:{" "}
+                <strong className="text-[#0F2942] text-sm">
+                  {formatINR(
+                    selectedInvLease.rentAmount +
+                      (liveMeterPreview?.billAmountPaise ?? 0) +
+                      toPaise(Number(invWaterRupees) || 0) +
+                      toPaise(Number(invMaintRupees) || 0) +
+                      toPaise(Number(invLateFeeRupees) || 0) +
+                      toPaise(Number(invPrevBalRupees) || 0)
+                  )}
+                </strong>
+              </span>
+              <button
+                type="submit"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 cursor-pointer"
+              >
+                <Send className="h-4 w-4" /> Generate &amp; Send Invoice
+              </button>
+            </div>
+          </form>
+        ) : null}
+
         {visibleCycles.length === 0 ? (
           <EmptyState
             icon={<FileText className="h-6 w-6" />}
             title={isLandlord ? "No tenant-uploaded bills yet" : "No billing cycles yet"}
             description={
               isLandlord
-                ? "Rent and electricity bills will appear here once a tenant uploads their meter reading or bill proof."
+                ? "Generate an invoice above or wait for a tenant to upload their meter reading."
                 : "Your monthly rent cycle will appear here."
             }
           />
@@ -194,11 +414,6 @@ export default function BillingPage() {
                   const rentAmount = rentCharge?.amount ?? cycleLease?.rentAmount ?? 0;
                   const cyclePayments = payments.filter((p) => p.cycleId === cycle.id);
 
-                  const primaryPct = getPrimarySharePercent(cycleLease?.coTenants);
-                  const hasSplit = Boolean(
-                    cycleLease?.coTenants && cycleLease.coTenants.length > 0
-                  );
-
                   return (
                     <div
                       key={`rent-${cycle.id}`}
@@ -225,28 +440,6 @@ export default function BillingPage() {
                           </span>
                         </div>
                       </div>
-
-                      {!isLandlord && hasSplit && cycleLease?.coTenants ? (
-                        <div className="mt-3 rounded-xl bg-teal-50 border border-teal-200 p-2.5 text-xs text-teal-900 space-y-1">
-                          <div className="font-semibold">Rent Split</div>
-                          <div className="flex justify-between">
-                            <span>Primary ({primaryPct}%)</span>
-                            <span className="font-semibold tabular-nums">
-                              {formatINR(splitAmountByShare(rentAmount, primaryPct))}
-                            </span>
-                          </div>
-                          {cycleLease.coTenants.map((ct) => (
-                            <div key={ct.id} className="flex justify-between">
-                              <span>
-                                {ct.name} ({ct.sharePercent}%)
-                              </span>
-                              <span className="font-semibold tabular-nums">
-                                {formatINR(splitAmountByShare(rentAmount, ct.sharePercent))}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      ) : null}
 
                       {cyclePayments.length > 0 ? (
                         <div className="mt-3 rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-700 space-y-1">
@@ -301,7 +494,9 @@ export default function BillingPage() {
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div
                   className={`${
-                    isLandlord ? "lg:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-4" : "lg:col-span-2 space-y-4"
+                    isLandlord
+                      ? "lg:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-4"
+                      : "lg:col-span-2 space-y-4"
                   }`}
                 >
                   {visibleCycles.map((cycle) => {
@@ -320,11 +515,6 @@ export default function BillingPage() {
                         c.status === "active"
                     );
                     const elecTotal = elecCharges.reduce((s, c) => s + c.amount, 0);
-
-                    const primaryPct = getPrimarySharePercent(cycleLease?.coTenants);
-                    const hasElecSplit = Boolean(
-                      cycleLease?.coTenants?.some((ct) => ct.splitElectricity)
-                    );
 
                     return (
                       <div
@@ -374,32 +564,6 @@ export default function BillingPage() {
                             No meter reading uploaded for this cycle yet.
                           </p>
                         )}
-
-                        {!isLandlord && hasElecSplit && elecTotal > 0 && cycleLease?.coTenants ? (
-                          <div className="rounded-xl bg-teal-50 border border-teal-200 p-2.5 text-xs text-teal-900 space-y-1">
-                            <div className="font-semibold">Electricity Split</div>
-                            <div className="flex justify-between">
-                              <span>Primary ({primaryPct}%)</span>
-                              <span className="font-semibold tabular-nums">
-                                {formatINR(splitAmountByShare(elecTotal, primaryPct))}
-                              </span>
-                            </div>
-                            {cycleLease.coTenants
-                              .filter((ct) => ct.splitElectricity)
-                              .map((ct) => (
-                                <div key={ct.id} className="flex justify-between">
-                                  <span>
-                                    {ct.name} ({ct.sharePercent}%)
-                                  </span>
-                                  <span className="font-semibold tabular-nums">
-                                    {formatINR(
-                                      splitAmountByShare(elecTotal, ct.sharePercent)
-                                    )}
-                                  </span>
-                                </div>
-                              ))}
-                          </div>
-                        ) : null}
                       </div>
                     );
                   })}

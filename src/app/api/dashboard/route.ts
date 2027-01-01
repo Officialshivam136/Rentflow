@@ -43,6 +43,14 @@ export async function GET() {
 
   const requests = store.requests.filter((r) => leaseIds.has(r.leaseId));
   const notifications = store.notifications.filter((n) => n.userId === profile.id);
+  const announcements =
+    profile.role === "landlord"
+      ? store.announcements.filter((a) => a.authorId === profile.id)
+      : store.announcements.filter((a) => a.recipientTenantIds.includes(profile.id));
+  const announcementIds = new Set(announcements.map((a) => a.id));
+  const announcementReads = store.announcementReads.filter((ar) =>
+    announcementIds.has(ar.announcementId)
+  );
   const auditLogs = store.auditLogs.filter(
     (a) => !a.leaseId || leaseIds.has(a.leaseId)
   );
@@ -86,6 +94,8 @@ export async function GET() {
     documents,
     requests,
     notifications,
+    announcements,
+    announcementReads,
     auditLogs,
   });
 }

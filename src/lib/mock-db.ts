@@ -1,6 +1,8 @@
 import fs from "fs";
 import path from "path";
 import {
+  Announcement,
+  AnnouncementRead,
   AuditLog,
   BillingCycle,
   Charge,
@@ -28,6 +30,8 @@ export interface MockStore {
   documents: DocumentItem[];
   requests: MaintenanceRequest[];
   notifications: NotificationItem[];
+  announcements: Announcement[];
+  announcementReads: AnnouncementRead[];
   auditLogs: AuditLog[];
 }
 
@@ -95,6 +99,7 @@ function createSeedStore(): MockStore {
     id: "unit-204",
     propertyId: property1.id,
     label: "Flat 204 (2BHK)",
+    floor: "2nd Floor",
     occupancyType: "entire_unit",
     status: "occupied",
     createdAt: "2026-10-01T09:20:00Z",
@@ -104,6 +109,7 @@ function createSeedStore(): MockStore {
     id: "unit-301",
     propertyId: property1.id,
     label: "Flat 301 (1BHK)",
+    floor: "3rd Floor",
     occupancyType: "entire_unit",
     status: "occupied",
     createdAt: "2026-10-01T09:25:00Z",
@@ -113,6 +119,7 @@ function createSeedStore(): MockStore {
     id: "unit-102",
     propertyId: property1.id,
     label: "Flat 102 (Studio)",
+    floor: "1st Floor",
     occupancyType: "entire_unit",
     status: "occupied",
     createdAt: "2026-10-01T09:30:00Z",
@@ -122,6 +129,7 @@ function createSeedStore(): MockStore {
     id: "unit-4b",
     propertyId: property1.id,
     label: "Room 4B (Shared)",
+    floor: "4th Floor",
     occupancyType: "room",
     status: "occupied",
     createdAt: "2026-10-01T09:35:00Z",
@@ -520,6 +528,36 @@ function createSeedStore(): MockStore {
     },
   ];
 
+  const announcements: Announcement[] = [
+    {
+      id: "ann-1",
+      authorId: landlordProfile.id,
+      scope: "property",
+      propertyId: property1.id,
+      targetLabel: "Emerald Residency",
+      title: "Overhead Water Tank Cleaning",
+      message:
+        "Water supply will be paused tomorrow between 10:00 AM and 1:00 PM for scheduled tank cleaning.",
+      recipientTenantIds: [tenantProfile.id, tenant2.id, tenant3.id, tenant4.id],
+      createdAt: "2027-01-01T09:00:00Z",
+    },
+  ];
+
+  const announcementReads: AnnouncementRead[] = [
+    {
+      id: "ann-read-1",
+      announcementId: "ann-1",
+      tenantId: tenantProfile.id,
+      readAt: "2027-01-01T09:30:00Z",
+    },
+    {
+      id: "ann-read-2",
+      announcementId: "ann-1",
+      tenantId: tenant2.id,
+      readAt: "2027-01-01T10:15:00Z",
+    },
+  ];
+
   return {
     profiles: [landlordProfile, tenantProfile, tenant2, tenant3, tenant4],
     properties: [property1],
@@ -532,6 +570,8 @@ function createSeedStore(): MockStore {
     documents,
     requests,
     notifications,
+    announcements,
+    announcementReads,
     auditLogs,
   };
 }

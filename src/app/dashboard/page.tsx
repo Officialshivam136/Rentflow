@@ -3,14 +3,21 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowRight, CheckCircle2, Clock, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  Banknote,
+  CheckCircle2,
+  Clock,
+  MessageCircle,
+  Sparkles,
+} from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FadeIn, InteractiveCard } from "@/components/ui/motion";
 import { AnimatedTabs } from "@/components/ui/tabs";
 import { useDashboardData } from "@/hooks/useDashboardData";
-import { formatINR, getPrimarySharePercent, splitAmountByShare } from "@/lib/money";
+import { formatINR } from "@/lib/money";
 
 function getInitials(name?: string): string {
   if (!name) return "TN";
@@ -58,18 +65,21 @@ export default function DashboardPage() {
 
   const isLandlord = profile.role === "landlord";
   const currentPeriod = billingCycles[0]?.period ?? "2027-01";
-
   const currentMonthCycles = billingCycles.filter((c) => c.period === currentPeriod);
   const currentMonthCycleIds = new Set(currentMonthCycles.map((c) => c.id));
 
-  const billedThisMonthPaise = currentMonthCycles.reduce((sum, c) => sum + c.total, 0);
-  const collectedThisMonthPaise = payments
+  const totalExpectedPaise = currentMonthCycles.reduce((sum, c) => sum + c.total, 0);
+  const collectedPaise = payments
     .filter((p) => currentMonthCycleIds.has(p.cycleId) && p.status === "verified")
     .reduce((sum, p) => sum + p.amount, 0);
-  const notYetReceivedPaise = Math.max(0, billedThisMonthPaise - collectedThisMonthPaise);
+  const overduePaise = currentMonthCycles
+    .filter((c) => c.status === "overdue")
+    .reduce((sum, c) => sum + c.total, 0);
+  const pendingPaise = Math.max(0, totalExpectedPaise - collectedPaise);
+
   const collectionPct =
-    billedThisMonthPaise > 0
-      ? Math.min(100, Math.round((collectedThisMonthPaise / billedThisMonthPaise) * 100))
+    totalExpectedPaise > 0
+      ? Math.min(100, Math.round((collectedPaise / totalExpectedPaise) * 100))
       : 0;
 
   async function handleQuickVerify(paymentId: string) {
@@ -79,7 +89,30 @@ export default function DashboardPage() {
       body: JSON.stringify({ status: "verified" }),
     });
     if (res.ok) {
-      setActionMsg("Payment marked as received!");
+      setActionMsg("Payment verified & synced to Tenant App!");
+      await refresh();
+    }
+  }
+
+  async function handleMarkCashPaid(cycleId: string, amountPaise: number, tenantName: string) {
+    const note = window.prompt(
+      `Mark ${formatINR(amountPaise)} as Cash Paid for ${tenantName}? Optional note:`,
+      "Paid in cash"
+    );
+    if (note === null) return;
+
+    const res = await fetch("/api/payments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        cycleId,
+        amount: amountPaise,
+        method: "cash",
+        note: note || "Paid in cash",
+      }),
+    });
+    if (res.ok) {
+      setActionMsg(`Marked ${tenantName} as Paid (Cash) — synced to Tenant App!`);
       await refresh();
     }
   }
@@ -95,19 +128,25 @@ export default function DashboardPage() {
       }),
     });
     if (res.ok) {
-      setActionMsg(`Reminder sent to ${tenantName}.`);
+      setActionMsg(`In-app reminder sent to ${tenantName}.`);
       await refresh();
     }
   }
 
-  // Tenant view helpers
+  function getWhatsAppUrl(phone: string, tenantName: string, amountPaise: number, dueDate: string) {
+    const digits = phone.replace(/[^\d]/g, "");
+    const text = encodeURIComponent(
+      `Hi ${tenantName}, friendly reminder from Rentals: your rent of ${formatINR(
+        amountPaise
+      )} for ${currentPeriod} is due on ${dueDate}. Please pay and upload proof in the Rentals app.`
+    );
+    return `https://wa.me/${digits}?text=${text}`;
+  }
+
   const latestCycle = billingCycles[0];
   const latestCharges = latestCycle
     ? charges.filter((c) => c.cycleId === latestCycle.id && c.status === "active")
     : [];
-  const activeLease = leases[0];
-  const hasCoTenants = Boolean(activeLease?.coTenants && activeLease.coTenants.length > 0);
-  const primaryPct = getPrimarySharePercent(activeLease?.coTenants);
 
   return (
     <AppShell
@@ -115,50 +154,30 @@ export default function DashboardPage() {
       unreadNotifications={summary.unreadNotificationsCount}
     >
       <div className="space-y-6">
-        {/* PropTech Hero Monthly Collection Card */}
+        {/* Hero Card */}
         <FadeIn>
           <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0F2942] via-[#133556] to-[#0B1F33] p-6 text-white shadow-lg">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-teal-200 backdrop-blur-sm">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-teal-200">
                   <Sparkles className="h-3.5 w-3.5" />
-                  {isLandlord ? `Monthly Summary · ${currentPeriod}` : `Your Rent · ${currentPeriod}`}
+                  {isLandlord ? `Rent Collection · ${currentPeriod}` : `Your Rent · ${currentPeriod}`}
                 </span>
                 <h1 className="mt-3 text-3xl sm:text-4xl font-bold tracking-tight tabular-nums">
-                  {formatINR(notYetReceivedPaise)}
+                  {formatINR(pendingPaise)}
                 </h1>
                 <p className="mt-1 text-xs sm:text-sm text-slate-300">
                   {isLandlord
-                    ? notYetReceivedPaise === 0
-                      ? "All rent for this month has been received!"
-                      : `Not yet received out of ${formatINR(billedThisMonthPaise)} billed`
-                    : notYetReceivedPaise === 0
+                    ? pendingPaise === 0
+                      ? "All rent for this month has been collected!"
+                      : `Pending out of ${formatINR(totalExpectedPaise)} expected this month`
+                    : pendingPaise === 0
                     ? "You're all paid up for this month!"
-                    : `Remaining to pay out of ${formatINR(billedThisMonthPaise)}`}
+                    : `Remaining out of ${formatINR(totalExpectedPaise)}`}
                 </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 w-full sm:w-auto">
-                <div className="rounded-2xl bg-white/10 px-4 py-3 backdrop-blur-sm">
-                  <div className="text-[11px] font-medium text-slate-300">
-                    {isLandlord ? "Total Billed" : "Total Bill"}
-                  </div>
-                  <div className="mt-0.5 text-lg font-bold tabular-nums">
-                    {formatINR(billedThisMonthPaise)}
-                  </div>
-                </div>
-                <div className="rounded-2xl bg-teal-500/20 border border-teal-400/25 px-4 py-3 backdrop-blur-sm">
-                  <div className="text-[11px] font-medium text-teal-200">
-                    {isLandlord ? "Received" : "Paid"}
-                  </div>
-                  <div className="mt-0.5 text-lg font-bold text-teal-300 tabular-nums">
-                    {formatINR(collectedThisMonthPaise)}
-                  </div>
-                </div>
               </div>
             </div>
 
-            {/* Animated Collection Progress Bar */}
             <div className="mt-5">
               <div className="flex items-center justify-between text-xs text-slate-300 mb-1.5">
                 <span>Collection Progress</span>
@@ -172,25 +191,69 @@ export default function DashboardPage() {
                   className="h-full rounded-full bg-gradient-to-r from-teal-400 to-blue-400"
                 />
               </div>
-              {hasCoTenants && latestCycle && !isLandlord ? (
-                <p className="mt-2 text-xs text-teal-200">
-                  Roommate Split Active: Your {primaryPct}% share is{" "}
-                  <strong>{formatINR(splitAmountByShare(latestCycle.total, primaryPct))}</strong>
-                </p>
-              ) : null}
             </div>
           </div>
         </FadeIn>
 
-        {/* LANDLORD: Multi-Tenant Cards */}
+        {/* 4 Summary Cards: Total Expected, Collected, Pending, Overdue */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <FadeIn delay={0.03}>
+            <InteractiveCard className="p-4">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                Total Expected
+              </div>
+              <div className="mt-1.5 text-2xl font-bold text-[#0F2942] tabular-nums">
+                {formatINR(totalExpectedPaise)}
+              </div>
+            </InteractiveCard>
+          </FadeIn>
+          <FadeIn delay={0.06}>
+            <InteractiveCard className="p-4">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                Collected
+              </div>
+              <div className="mt-1.5 text-2xl font-bold text-teal-600 tabular-nums">
+                {formatINR(collectedPaise)}
+              </div>
+            </InteractiveCard>
+          </FadeIn>
+          <FadeIn delay={0.09}>
+            <InteractiveCard className="p-4">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                Pending
+              </div>
+              <div className="mt-1.5 text-2xl font-bold text-amber-600 tabular-nums">
+                {formatINR(pendingPaise)}
+              </div>
+            </InteractiveCard>
+          </FadeIn>
+          <FadeIn delay={0.12}>
+            <InteractiveCard className="p-4">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                Overdue
+              </div>
+              <div
+                className={`mt-1.5 text-2xl font-bold tabular-nums ${
+                  overduePaise > 0 ? "text-red-600" : "text-slate-900"
+                }`}
+              >
+                {formatINR(overduePaise)}
+              </div>
+            </InteractiveCard>
+          </FadeIn>
+        </div>
+
+        {/* LANDLORD: Unit-wise Payment Status List */}
         {isLandlord ? (
-          <FadeIn delay={0.1}>
+          <FadeIn delay={0.14}>
             <Card className="rounded-3xl border-slate-200/80 shadow-sm">
               <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
-                  <CardTitle className="text-lg">Tenants ({leases.length})</CardTitle>
+                  <CardTitle className="text-lg">
+                    Unit-Wise Payment Status ({leases.length})
+                  </CardTitle>
                   <CardDescription>
-                    Tap a tenant to check pending rent, verify proof, or send a reminder
+                    Online &amp; cash payments sync immediately with the Tenant App
                   </CardDescription>
                 </div>
                 <AnimatedTabs
@@ -200,14 +263,19 @@ export default function DashboardPage() {
                   items={[
                     { id: "all", label: "All", badge: leases.length },
                     {
-                      id: "not_paid",
-                      label: "Pending",
-                      badge: currentMonthCycles.filter((c) => c.status !== "paid").length,
-                    },
-                    {
                       id: "paid",
                       label: "Paid",
                       badge: currentMonthCycles.filter((c) => c.status === "paid").length,
+                    },
+                    {
+                      id: "pending",
+                      label: "Pending",
+                      badge: currentMonthCycles.filter((c) => c.status === "pending").length,
+                    },
+                    {
+                      id: "overdue",
+                      label: "Overdue",
+                      badge: currentMonthCycles.filter((c) => c.status === "overdue").length,
                     },
                   ]}
                 />
@@ -255,8 +323,7 @@ export default function DashboardPage() {
                     })
                     .filter((row) => {
                       if (tenantFilter === "all") return true;
-                      if (tenantFilter === "paid") return row.notPaidYet === 0;
-                      return row.notPaidYet > 0;
+                      return row.cycle?.status === tenantFilter;
                     })
                     .map(
                       ({
@@ -278,6 +345,8 @@ export default function DashboardPage() {
                                 className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-sm font-bold ${
                                   notPaidYet === 0
                                     ? "bg-teal-100 text-teal-800"
+                                    : cycle?.status === "overdue"
+                                    ? "bg-red-100 text-red-700"
                                     : "bg-blue-100 text-[#0F2942]"
                                 }`}
                               >
@@ -289,6 +358,7 @@ export default function DashboardPage() {
                                 </div>
                                 <div className="text-xs text-slate-500">
                                   {unit?.label ?? "Unit"}
+                                  {unit?.floor ? ` · ${unit.floor}` : ""}
                                 </div>
                               </div>
                             </div>
@@ -297,13 +367,13 @@ export default function DashboardPage() {
 
                           <div className="grid grid-cols-3 gap-2 rounded-2xl bg-slate-50 border border-slate-200/70 p-3 text-xs">
                             <div>
-                              <div className="text-slate-500">Billed</div>
+                              <div className="text-slate-500">Expected</div>
                               <div className="mt-0.5 font-bold text-slate-900 tabular-nums">
                                 {formatINR(cycle?.total ?? lease.rentAmount)}
                               </div>
                             </div>
                             <div>
-                              <div className="text-slate-500">Received</div>
+                              <div className="text-slate-500">Collected</div>
                               <div className="mt-0.5 font-bold text-teal-600 tabular-nums">
                                 {formatINR(verifiedPaid)}
                               </div>
@@ -329,34 +399,66 @@ export default function DashboardPage() {
                               )}
                               {cycle ? `Due ${cycle.dueDate}` : ""}
                             </span>
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               {pendingPayment ? (
                                 <motion.button
                                   whileTap={{ scale: 0.94 }}
                                   type="button"
                                   onClick={() => handleQuickVerify(pendingPayment.id)}
-                                  className="rounded-xl bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700 cursor-pointer shadow-xs"
+                                  className="rounded-xl bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700 cursor-pointer"
                                 >
                                   Verify {formatINR(pendingPayment.amount)}
                                 </motion.button>
-                              ) : notPaidYet > 0 && tenant ? (
-                                <motion.button
-                                  whileTap={{ scale: 0.94 }}
-                                  type="button"
-                                  onClick={() =>
-                                    handleQuickReminder(tenant.id, tenant.name)
-                                  }
-                                  className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 cursor-pointer"
-                                >
-                                  Remind
-                                </motion.button>
                               ) : null}
-                              <Link
-                                href="/billing"
-                                className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                              >
-                                Bills
-                              </Link>
+
+                              {notPaidYet > 0 && cycle ? (
+                                <>
+                                  <motion.button
+                                    whileTap={{ scale: 0.94 }}
+                                    type="button"
+                                    onClick={() =>
+                                      handleMarkCashPaid(
+                                        cycle.id,
+                                        notPaidYet,
+                                        tenant?.name ?? "Tenant"
+                                      )
+                                    }
+                                    className="inline-flex items-center gap-1 rounded-xl bg-[#0F2942] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                                  >
+                                    <Banknote className="h-3.5 w-3.5" /> Cash Paid
+                                  </motion.button>
+                                  {tenant ? (
+                                    <>
+                                      <motion.button
+                                        whileTap={{ scale: 0.94 }}
+                                        type="button"
+                                        onClick={() =>
+                                          handleQuickReminder(tenant.id, tenant.name)
+                                        }
+                                        className="rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 cursor-pointer"
+                                      >
+                                        Remind
+                                      </motion.button>
+                                      {tenant.phone ? (
+                                        <a
+                                          href={getWhatsAppUrl(
+                                            tenant.phone,
+                                            tenant.name,
+                                            notPaidYet,
+                                            cycle.dueDate
+                                          )}
+                                          target="_blank"
+                                          rel="noreferrer"
+                                          className="inline-flex items-center gap-1 rounded-xl border border-teal-300 bg-teal-50 px-2.5 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-100"
+                                          title="Send WhatsApp Reminder"
+                                        >
+                                          <MessageCircle className="h-3.5 w-3.5" /> WA
+                                        </a>
+                                      ) : null}
+                                    </>
+                                  ) : null}
+                                </>
+                              ) : null}
                             </div>
                           </div>
                         </InteractiveCard>
@@ -367,8 +469,7 @@ export default function DashboardPage() {
             </Card>
           </FadeIn>
         ) : (
-          /* TENANT: Clean Bill Breakdown Card */
-          <FadeIn delay={0.1}>
+          <FadeIn delay={0.14}>
             <Card className="rounded-3xl">
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>

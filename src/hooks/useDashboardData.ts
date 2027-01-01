@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Announcement,
+  AnnouncementRead,
   AuditLog,
   BillingCycle,
   Charge,
@@ -37,6 +39,8 @@ export interface DashboardPayload {
   documents: DocumentItem[];
   requests: MaintenanceRequest[];
   notifications: NotificationItem[];
+  announcements: Announcement[];
+  announcementReads: AnnouncementRead[];
   auditLogs: AuditLog[];
 }
 
