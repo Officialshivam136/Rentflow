@@ -1,0 +1,31 @@
+{
+  "id": "/tenant",
+  "name": "RentFlow Tenant",
+  "short_name": "RF Tenant",
+  "description": "View monthly rent & electricity statements, split roommate shares, pay & track repairs.",
+  "start_url": "/tenant",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8fafc",
+  "theme_color": "#0D9488",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/apple-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

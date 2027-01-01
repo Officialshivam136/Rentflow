@@ -323,8 +323,25 @@ export default function WelcomePage() {
               </form>
             )}
 
-            <div className="mt-4 border-t border-slate-200 pt-4">
-              <p className="text-xs font-medium text-slate-500 mb-2">
+            <div className="mt-4 border-t border-slate-200 pt-4 space-y-2.5">
+              <p className="text-xs font-medium text-slate-500">
+                Dedicated Installable Apps (Landlord vs Tenant):
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <a
+                  href="/landlord"
+                  className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-center text-xs font-semibold text-blue-700 hover:bg-blue-100"
+                >
+                  Open Landlord App
+                </a>
+                <a
+                  href="/tenant"
+                  className="rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-center text-xs font-semibold text-teal-700 hover:bg-teal-100"
+                >
+                  Open Tenant App
+                </a>
+              </div>
+              <p className="text-xs font-medium text-slate-500 pt-1">
                 Instant Demo Accounts (Seeded Data):
               </p>
               <div className="grid grid-cols-2 gap-2">

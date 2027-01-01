@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 import {
   AuditLog,
   BillingCycle,
@@ -328,16 +330,45 @@ function createSeedStore(): MockStore {
 }
 
 const globalForMock = globalThis as unknown as { __rentflowMockStore?: MockStore };
+const DB_FILE_PATH = path.join(process.cwd(), "data", "rentflow-db.json");
+
+function loadFromDisk(): MockStore | null {
+  try {
+    if (fs.existsSync(DB_FILE_PATH)) {
+      const raw = fs.readFileSync(DB_FILE_PATH, "utf-8");
+      return JSON.parse(raw) as MockStore;
+    }
+  } catch {
+    // Ignore disk read errors in serverless/read-only environments
+  }
+  return null;
+}
+
+export function saveMockStore(): void {
+  try {
+    if (!globalForMock.__rentflowMockStore) return;
+    fs.mkdirSync(path.dirname(DB_FILE_PATH), { recursive: true });
+    fs.writeFileSync(
+      DB_FILE_PATH,
+      JSON.stringify(globalForMock.__rentflowMockStore, null, 2),
+      "utf-8"
+    );
+  } catch {
+    // Ignore disk write errors in serverless/read-only environments
+  }
+}
 
 export function getMockStore(): MockStore {
   if (!globalForMock.__rentflowMockStore) {
-    globalForMock.__rentflowMockStore = createSeedStore();
+    globalForMock.__rentflowMockStore = loadFromDisk() ?? createSeedStore();
+    saveMockStore();
   }
   return globalForMock.__rentflowMockStore;
 }
 
 export function resetMockStore(): MockStore {
   globalForMock.__rentflowMockStore = createSeedStore();
+  saveMockStore();
   return globalForMock.__rentflowMockStore;
 }
 
@@ -362,6 +393,7 @@ export function recalculateCycleTotals(store: MockStore, cycleId: string): Billi
     cycle.status = "pending";
   }
 
+  saveMockStore();
   return cycle;
 }
 
@@ -375,6 +407,7 @@ export function addAuditLog(
     createdAt: new Date().toISOString(),
   };
   store.auditLogs.unshift(log);
+  saveMockStore();
   return log;
 }
 
@@ -389,6 +422,7 @@ export function addNotification(
     createdAt: new Date().toISOString(),
   };
   store.notifications.unshift(notif);
+  saveMockStore();
   return notif;
 }
 
