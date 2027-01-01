@@ -1,36 +1,27 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# RentFlow — Rental Management SaaS MVP
 
-## Getting Started
+A focused web-first SaaS MVP for tenants, individual landlords, and small property managers to manage monthly rent cycles, electricity meter readings, external payments with proof, documents, and maintenance requests.
 
-First, run the development server:
+## Quick Start (Local Mock Mode)
+
+RentFlow runs out of the box with seeded demo data when Supabase environment variables are not set.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000` and sign in with OTP `123456` or use the one-click **Demo Landlord (Arjun)** / **Demo Tenant (Priya)** buttons.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `npm run dev` — Start local development server
+- `npm run build` — Production build
+- `npm run test` — Run Vitest unit & integration tests
+- `npm run lint` — Run ESLint
 
-## Learn More
+## Connecting Supabase (Production / Staging)
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Copy `.env.example` to `.env.local` and fill in `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+2. Apply the SQL schema and RLS policies in `supabase/migrations/0001_initial_schema.sql` to your Supabase PostgreSQL database.
+3. Deploy to Vercel with the same environment variables configured.
