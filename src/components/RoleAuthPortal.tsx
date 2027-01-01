@@ -123,8 +123,8 @@ export function RoleAuthPortal({
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-3">
             <img
-              src={isLandlord ? "/landlord-icon-512.png" : "/tenant-icon-512.png"}
-              alt={`Rentals ${isLandlord ? "Landlord" : "Tenant"} 3D Logo`}
+              src={isLandlord ? "/landlord-logo.webp" : "/tenant-icon-512.png"}
+              alt={`Rentals ${isLandlord ? "Landlord" : "Tenant"} Logo`}
               className="h-11 w-11 rounded-2xl object-cover shadow-sm"
             />
             <div>

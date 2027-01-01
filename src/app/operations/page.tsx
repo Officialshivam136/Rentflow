@@ -379,11 +379,15 @@ export default function AnnouncementsAndMaintenancePage() {
                   onChange={(e) => setAnnPropertyId(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
                 >
-                  {properties.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
+                  {properties.length === 0 ? (
+                    <option value="">No buildings yet — add a tenant first</option>
+                  ) : (
+                    properties.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))
+                  )}
                 </select>
               ) : null}
 
@@ -393,11 +397,15 @@ export default function AnnouncementsAndMaintenancePage() {
                   onChange={(e) => setAnnFloor(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
                 >
-                  {floorsInProp.map((f) => (
-                    <option key={f} value={f}>
-                      {f}
-                    </option>
-                  ))}
+                  {floorsInProp.length === 0 ? (
+                    <option value="">No floors available yet</option>
+                  ) : (
+                    floorsInProp.map((f) => (
+                      <option key={f} value={f}>
+                        {f}
+                      </option>
+                    ))
+                  )}
                 </select>
               ) : null}
 
@@ -407,11 +415,15 @@ export default function AnnouncementsAndMaintenancePage() {
                   onChange={(e) => setAnnUnitId(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
                 >
-                  {units.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.label} ({u.floor ?? "Unit"})
-                    </option>
-                  ))}
+                  {units.length === 0 ? (
+                    <option value="">No flats/units available yet</option>
+                  ) : (
+                    units.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.label} ({u.floor ?? "Unit"})
+                      </option>
+                    ))
+                  )}
                 </select>
               ) : null}
 

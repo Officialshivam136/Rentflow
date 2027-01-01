@@ -4,8 +4,8 @@ export const metadata: Metadata = {
   title: "Rentals Landlord — Property & Billing App",
   manifest: "/manifest-landlord.webmanifest",
   icons: {
-    icon: "/landlord-icon-192.png",
-    apple: "/landlord-apple-icon.png",
+    icon: "/landlord-logo.webp",
+    apple: "/landlord-logo.webp",
   },
   appleWebApp: {
     capable: true,

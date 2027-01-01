@@ -313,16 +313,20 @@ export default function PaymentsPage() {
                 onChange={(e) => setCycleId(e.target.value)}
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
               >
-                {billingCycles.map((c) => {
-                  const l = leases.find((x) => x.id === c.leaseId);
-                  const t = l ? profiles.find((p) => p.id === l.tenantId) : undefined;
-                  return (
-                    <option key={c.id} value={c.id}>
-                      {t ? `${t.name} · ` : ""}
-                      {c.period} — {formatINR(c.total)} ({c.status})
-                    </option>
-                  );
-                })}
+                {billingCycles.length === 0 ? (
+                  <option value="">No billing cycles yet — generate an invoice first</option>
+                ) : (
+                  billingCycles.map((c) => {
+                    const l = leases.find((x) => x.id === c.leaseId);
+                    const t = l ? profiles.find((p) => p.id === l.tenantId) : undefined;
+                    return (
+                      <option key={c.id} value={c.id}>
+                        {t ? `${t.name} · ` : ""}
+                        {c.period} — {formatINR(c.total)} ({c.status})
+                      </option>
+                    );
+                  })
+                )}
               </select>
             </div>
 
