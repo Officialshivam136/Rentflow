@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@supabase/supabase-js";
-import { getMockStore } from "@/lib/mock-db";
+import { getMockStore, saveMockStore } from "@/lib/mock-db";
 import { MOCK_SESSION_COOKIE } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { getOtpStore } from "../send-otp/route";
@@ -82,6 +82,7 @@ export async function POST(request: NextRequest) {
         createdAt: new Date().toISOString(),
       };
       store.profiles.push(profile);
+      saveMockStore();
     } else {
       profile = store.profiles.find((p) => p.role === role);
     }

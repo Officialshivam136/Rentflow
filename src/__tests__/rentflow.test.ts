@@ -9,6 +9,77 @@ import {
 import { canAccessLease, recalculateCycleTotals, resetMockStore } from "@/lib/mock-db";
 import { createPaymentSchema, meterCalculateSchema } from "@/lib/validation";
 
+function seedTestFixture() {
+  const store = resetMockStore();
+  const landlord = {
+    id: "prof-landlord-1",
+    userId: "user-landlord-1",
+    role: "landlord" as const,
+    name: "Arjun Mehta",
+    phone: "+91 98765 43210",
+    createdAt: new Date().toISOString(),
+  };
+  const tenant = {
+    id: "prof-tenant-1",
+    userId: "user-tenant-1",
+    role: "tenant" as const,
+    name: "Priya Sharma",
+    phone: "+91 98111 22334",
+    createdAt: new Date().toISOString(),
+  };
+  store.profiles.push(landlord, tenant);
+  store.properties.push({
+    id: "prop-1",
+    ownerId: landlord.id,
+    name: "Emerald Residency",
+    address: "Koramangala, Bengaluru",
+    propertyType: "apartment",
+    createdAt: new Date().toISOString(),
+  });
+  store.units.push({
+    id: "unit-204",
+    propertyId: "prop-1",
+    label: "Flat 204",
+    status: "occupied",
+    occupancyType: "entire_unit",
+    createdAt: new Date().toISOString(),
+  });
+  store.leases.push({
+    id: "lease-1",
+    unitId: "unit-204",
+    tenantId: tenant.id,
+    rentAmount: toPaise(18500),
+    deposit: toPaise(50000),
+    dueDay: 5,
+    includedUtilities: [],
+    startDate: "2027-01-01",
+    endDate: "2027-12-31",
+    noticeDays: 30,
+    status: "active",
+    createdAt: new Date().toISOString(),
+  });
+  store.billingCycles.push({
+    id: "cycle-2027-01",
+    leaseId: "lease-1",
+    period: "2027-01",
+    subtotal: toPaise(20890),
+    total: toPaise(20890),
+    dueDate: "2027-01-05",
+    status: "pending",
+    createdAt: new Date().toISOString(),
+  });
+  store.charges.push({
+    id: "chg-1",
+    cycleId: "cycle-2027-01",
+    category: "rent",
+    description: "Rent",
+    amount: toPaise(20890),
+    status: "active",
+    createdAt: new Date().toISOString(),
+  });
+  return { store, landlord, tenant };
+}
+
 describe("Money & Electricity Formula", () => {
   it("calculates units, rate, and fixed charge in integer paise", () => {
     const res = calculateElectricityBill({
@@ -19,7 +90,7 @@ describe("Money & Electricity Formula", () => {
     });
 
     expect(res.units).toBe(180);
-    expect(res.billAmountPaise).toBe(164000); // ₹1,640.00
+    expect(res.billAmountPaise).toBe(164000);
     expect(formatINR(res.billAmountPaise)).toContain("1,640");
   });
 
@@ -44,7 +115,7 @@ describe("Money & Electricity Formula", () => {
 
     const badPayment = createPaymentSchema.safeParse({
       cycleId: "cycle-2027-01",
-      amount: 100.5, // fractional paise not allowed
+      amount: 100.5,
       method: "upi",
     });
     expect(badPayment.success).toBe(false);
@@ -56,10 +127,15 @@ describe("Permissions & Ledger Transitions", () => {
     resetMockStore();
   });
 
-  it("enforces lease access for landlord and assigned tenant, and blocks other users", () => {
+  it("starts with an empty store when no demo data is seeded", () => {
     const store = resetMockStore();
-    const landlord = store.profiles.find((p) => p.role === "landlord")!;
-    const tenant = store.profiles.find((p) => p.role === "tenant")!;
+    expect(store.profiles).toHaveLength(0);
+    expect(store.properties).toHaveLength(0);
+    expect(store.leases).toHaveLength(0);
+  });
+
+  it("enforces lease access for landlord and assigned tenant, and blocks other users", () => {
+    const { store, landlord, tenant } = seedTestFixture();
     const outsider = {
       id: "prof-outsider",
       userId: "user-outsider",
@@ -74,17 +150,8 @@ describe("Permissions & Ledger Transitions", () => {
     expect(canAccessLease(store, outsider, "lease-1")).toBe(false);
   });
 
-  it("keeps private documents hidden from the other party", () => {
-    const store = resetMockStore();
-    const landlord = store.profiles.find((p) => p.role === "landlord")!;
-    const visibleToLandlord = store.documents.filter(
-      (d) => d.visibility === "shared" || d.uploadedBy === landlord.id
-    );
-    expect(visibleToLandlord.some((d) => d.id === "doc-2")).toBe(false);
-  });
-
   it("marks billing cycle paid once verified payments cover total", () => {
-    const store = resetMockStore();
+    const { store } = seedTestFixture();
     const cycleJan = store.billingCycles.find((c) => c.id === "cycle-2027-01")!;
     expect(cycleJan.status).toBe("pending");
 

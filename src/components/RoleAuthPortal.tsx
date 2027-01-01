@@ -22,12 +22,8 @@ export function RoleAuthPortal({
   const isLandlord = fixedRole === "landlord";
 
   const [name, setName] = useState("");
-  const [email, setEmail] = useState(
-    isLandlord ? "arjun.mehta@rentflow.demo" : "priya.sharma@rentflow.demo"
-  );
-  const [phone, setPhone] = useState(
-    isLandlord ? "+91 98765 43210" : "+91 98111 22334"
-  );
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [inviteCode, setInviteCode] = useState("");
   const [step, setStep] = useState<"request" | "verify">("request");
@@ -64,19 +60,19 @@ export function RoleAuthPortal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           role: fixedRole,
-          email: email || undefined,
-          phone: phone || undefined,
-          name: name || undefined,
+          email: email.trim(),
+          phone: phone.trim() || undefined,
+          name: name.trim() || undefined,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? "Failed to send OTP");
+        setError(data.error ?? "Failed to send verification OTP");
         setLoading(false);
         return;
       }
       setDevOtpPreview(data.devOtpPreview ?? null);
-      setStatusMsg(data.message ?? "Verification code sent!");
+      setStatusMsg(data.message ?? "Verification code sent to your email!");
       setStep("verify");
     } catch {
       setError("Network error while sending OTP");
@@ -95,16 +91,16 @@ export function RoleAuthPortal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           role: fixedRole,
-          email: email || undefined,
-          phone: phone || undefined,
-          name: name || undefined,
-          inviteCode: inviteCode || undefined,
-          otp,
+          email: email.trim(),
+          phone: phone.trim() || undefined,
+          name: name.trim() || undefined,
+          inviteCode: inviteCode.trim() || undefined,
+          otp: otp.trim(),
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? "Invalid OTP");
+        setError(data.error ?? "Invalid or expired OTP");
         setLoading(false);
         return;
       }
@@ -112,23 +108,6 @@ export function RoleAuthPortal({
       router.refresh();
     } catch {
       setError("Network error while verifying OTP");
-      setLoading(false);
-    }
-  }
-
-  async function handleQuickDemo() {
-    setLoading(true);
-    setError(null);
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role: fixedRole, otp: "123456" }),
-    });
-    if (res.ok) {
-      router.push("/dashboard");
-      router.refresh();
-    } else {
-      setError("Quick sign-in failed");
       setLoading(false);
     }
   }
@@ -150,12 +129,12 @@ export function RoleAuthPortal({
             />
             <div>
               <h1 className="text-lg font-bold text-[#0F2942]">
-                Rentals {isLandlord ? "Landlord" : "Tenant"}
+                Rentals {isLandlord ? "Landlord" : "Tenants"}
               </h1>
               <p className="text-xs text-slate-500">
                 {isLandlord
-                  ? "Property, Billing & Verification App"
-                  : "Rent Statements, Split & Repairs App"}
+                  ? "Property, Billing & Notice Board"
+                  : "Rent Statements, Payments & Notices"}
               </p>
             </div>
           </div>
@@ -179,23 +158,24 @@ export function RoleAuthPortal({
           <form onSubmit={handleSendOtp} className="space-y-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Full Name (for new registration)
+                Full Name
               </label>
               <div className="relative">
                 <User className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
                 <input
                   type="text"
+                  required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm"
-                  placeholder={isLandlord ? "Arjun Mehta" : "Priya Sharma"}
+                  placeholder="Enter your full name"
                 />
               </div>
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Email Address
+                Email Address (for verification)
               </label>
               <div className="relative">
                 <Mail className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
@@ -205,21 +185,24 @@ export function RoleAuthPortal({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm"
+                  placeholder="you@example.com"
                 />
               </div>
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Phone Number
+                Mobile Number
               </label>
               <div className="relative">
                 <Phone className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
                 <input
                   type="text"
+                  required
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm"
+                  placeholder="+91 98765 43210"
                 />
               </div>
             </div>
@@ -256,7 +239,7 @@ export function RoleAuthPortal({
                   : "bg-teal-600 hover:bg-teal-700"
               }`}
             >
-              {loading ? "Sending OTP..." : "Send Verification OTP"}
+              {loading ? "Sending Verification OTP..." : "Verify Email & Continue"}
             </motion.button>
           </form>
         ) : (
@@ -268,13 +251,13 @@ export function RoleAuthPortal({
             ) : null}
             {devOtpPreview ? (
               <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900">
-                OTP Code: <strong className="font-mono text-sm">{devOtpPreview}</strong>
+                Email OTP Code: <strong className="font-mono text-sm">{devOtpPreview}</strong>
               </div>
             ) : null}
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Enter 6-Digit OTP
+                Enter 6-Digit Email OTP
               </label>
               <div className="relative">
                 <KeyRound className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
@@ -316,19 +299,9 @@ export function RoleAuthPortal({
           </form>
         )}
 
-        <div className="mt-5 border-t border-slate-200 pt-4 flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
-            <ShieldCheck className="h-3.5 w-3.5 text-teal-600" />
-            Protected {fixedRole} session
-          </span>
-          <motion.button
-            whileTap={{ scale: 0.96 }}
-            type="button"
-            onClick={handleQuickDemo}
-            className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
-          >
-            Quick Demo ({isLandlord ? "Arjun" : "Priya"})
-          </motion.button>
+        <div className="mt-5 border-t border-slate-200 pt-4 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
+          <ShieldCheck className="h-3.5 w-3.5 text-teal-600" />
+          Email-verified {fixedRole} authentication
         </div>
       </motion.div>
     </div>

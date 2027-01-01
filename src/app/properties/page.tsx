@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Building2, Check, Copy, Link2, Plus, Upload, UserPlus } from "lucide-react";
+import { Building2, Check, Copy, Link2, Upload, UserPlus } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { EmptyState } from "@/components/EmptyState";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -12,18 +12,11 @@ import { formatINR, toPaise } from "@/lib/money";
 export default function PropertiesPage() {
   const { data, loading, error, refresh } = useDashboardData();
 
-  // Add Property + Floor + Unit
-  const [propName, setPropName] = useState("");
-  const [propAddress, setPropAddress] = useState("");
-  const [propType, setPropType] = useState<
-    "apartment" | "house" | "pg" | "room" | "commercial"
-  >("apartment");
+  // Incorporate New Tenant + KYC (auto-creates property/unit if needed)
+  const [propertyName, setPropertyName] = useState("");
+  const [propertyAddress, setPropertyAddress] = useState("");
   const [floor, setFloor] = useState("1st Floor");
-  const [unitLabel, setUnitLabel] = useState("");
-  const [submittingProp, setSubmittingProp] = useState(false);
-
-  // Assign Tenant + KYC + Invite Code
-  const [assignUnitId, setAssignUnitId] = useState("");
+  const [unitLabel, setUnitLabel] = useState("Flat 101");
   const [tenantName, setTenantName] = useState("");
   const [tenantPhone, setTenantPhone] = useState("");
   const [kycDocUrl, setKycDocUrl] = useState("");
@@ -54,48 +47,35 @@ export default function PropertiesPage() {
   const { profile, properties, units, leases, profiles, summary } = data;
   const isLandlord = profile.role === "landlord";
 
-  async function handleCreateProperty(e: React.FormEvent) {
+  async function handleAddTenantAndKyc(e: React.FormEvent) {
     e.preventDefault();
-    setSubmittingProp(true);
     setFeedback(null);
-    const res = await fetch("/api/properties", {
+
+    // Create property + unit first
+    const propRes = await fetch("/api/properties", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        name: propName,
-        address: propAddress,
-        propertyType: propType,
-        floor,
-        unitLabel: unitLabel || "Unit 1",
+        name: propertyName.trim(),
+        address: propertyAddress.trim() || propertyName.trim(),
+        propertyType: "apartment",
+        floor: floor.trim() || "1st Floor",
+        unitLabel: unitLabel.trim() || "Flat 101",
       }),
     });
-    const json = await res.json();
-    setSubmittingProp(false);
-    if (!res.ok) {
-      setFeedback(json.error ?? "Failed to create property");
+    const propJson = await propRes.json();
+    if (!propRes.ok) {
+      setFeedback(propJson.error ?? "Failed to create unit");
       return;
     }
-    setPropName("");
-    setPropAddress("");
-    setUnitLabel("");
-    setFeedback(`Added ${json.property.name} (${json.unit.floor} · ${json.unit.label}).`);
-    await refresh();
-  }
 
-  async function handleAssignTenant(e: React.FormEvent) {
-    e.preventDefault();
-    const targetUnitId =
-      assignUnitId || units.find((u) => u.status === "vacant")?.id || units[0]?.id;
-    if (!targetUnitId) return;
-
-    setFeedback(null);
-    const res = await fetch("/api/leases", {
+    const leaseRes = await fetch("/api/leases", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        unitId: targetUnitId,
-        tenantName,
-        tenantPhone,
+        unitId: propJson.unit.id,
+        tenantName: tenantName.trim(),
+        tenantPhone: tenantPhone.trim(),
         kycDocUrl: kycDocUrl || undefined,
         rentAmount: toPaise(Number(rentRupees) || 0),
         deposit: toPaise(Number(depositRupees) || 0),
@@ -105,17 +85,19 @@ export default function PropertiesPage() {
         noticeDays: 30,
       }),
     });
-    const json = await res.json();
-    if (res.ok) {
+    const leaseJson = await leaseRes.json();
+    if (leaseRes.ok) {
+      setPropertyName("");
+      setPropertyAddress("");
       setTenantName("");
       setTenantPhone("");
       setKycDocUrl("");
       setFeedback(
-        `Tenant onboarded! Invite Code: ${json.inviteCode} — share link from the unit card.`
+        `Tenant ${tenantName} added with KYC! Invite Code: ${leaseJson.inviteCode}`
       );
       await refresh();
     } else {
-      setFeedback(json.error ?? "Failed to assign tenant");
+      setFeedback(leaseJson.error ?? "Failed to assign tenant");
     }
   }
 
@@ -146,11 +128,11 @@ export default function PropertiesPage() {
         <FadeIn>
           <div>
             <h1 className="text-2xl font-bold text-[#0F2942] tracking-tight">
-              {isLandlord ? "Properties, Units & Onboarding" : "My Rental Unit"}
+              {isLandlord ? "Tenants & KYC Onboarding" : "My Rental Unit"}
             </h1>
             <p className="text-sm text-slate-600">
               {isLandlord
-                ? "Add properties & floors, onboard tenants with KYC, and share invite codes."
+                ? "Add a new tenant with KYC verification and share their invite code."
                 : "Your assigned property and monthly rent details."}
             </p>
           </div>
@@ -163,13 +145,17 @@ export default function PropertiesPage() {
         ) : null}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Properties & Units List */}
+          {/* Properties & Tenants List */}
           <div className={`${isLandlord ? "lg:col-span-2" : "lg:col-span-3"} space-y-4`}>
             {properties.length === 0 ? (
               <EmptyState
                 icon={<Building2 className="h-6 w-6" />}
-                title="No properties yet"
-                description="Add your first property, floor, and unit to onboard tenants."
+                title={isLandlord ? "No tenants onboarded yet" : "No unit assigned yet"}
+                description={
+                  isLandlord
+                    ? "Use the New Tenant & KYC form to add your first tenant and generate their invite code."
+                    : "Ask your landlord for an invite code to link your unit."
+                }
               />
             ) : (
               properties.map((prop) => {
@@ -242,7 +228,7 @@ export default function PropertiesPage() {
                                   </div>
                                 ) : (
                                   <div className="text-xs text-slate-500 mt-0.5">
-                                    Vacant — assign a tenant or copy invite link
+                                    Vacant
                                   </div>
                                 )}
                               </div>
@@ -298,190 +284,148 @@ export default function PropertiesPage() {
             )}
           </div>
 
-          {/* Landlord Forms: 1. Add Property/Floor/Unit, 2. Onboard Tenant */}
+          {/* Landlord Form: Incorporate New Tenant & KYC Only */}
           {isLandlord ? (
-            <div className="space-y-4">
-              <form
-                onSubmit={handleCreateProperty}
-                className="rounded-3xl bg-white border border-slate-200 p-5 shadow-sm space-y-3"
-              >
-                <div className="flex items-center gap-2 font-bold text-[#0F2942]">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-blue-600 text-white">
-                    <Plus className="h-4 w-4" />
-                  </span>
-                  <span>Add Property &amp; Floor</span>
-                </div>
-                <input
-                  required
-                  value={propName}
-                  onChange={(e) => setPropName(e.target.value)}
-                  placeholder="Property name (e.g. Maple Heights)"
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                />
-                <input
-                  required
-                  value={propAddress}
-                  onChange={(e) => setPropAddress(e.target.value)}
-                  placeholder="Full address"
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                />
-                <div className="grid grid-cols-3 gap-2">
-                  <select
-                    value={propType}
-                    onChange={(e) =>
-                      setPropType(e.target.value as typeof propType)
-                    }
-                    className="rounded-xl border border-slate-300 px-2 py-2 text-xs bg-white"
-                  >
-                    <option value="apartment">Apartment</option>
-                    <option value="house">House</option>
-                    <option value="pg">PG</option>
-                    <option value="room">Room</option>
-                  </select>
-                  <input
-                    value={floor}
-                    onChange={(e) => setFloor(e.target.value)}
-                    placeholder="Floor"
-                    className="rounded-xl border border-slate-300 px-2.5 py-2 text-xs"
-                  />
-                  <input
-                    value={unitLabel}
-                    onChange={(e) => setUnitLabel(e.target.value)}
-                    placeholder="Flat 101"
-                    className="rounded-xl border border-slate-300 px-2.5 py-2 text-xs"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={submittingProp}
-                  className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 cursor-pointer"
-                >
-                  {submittingProp ? "Adding..." : "Add Property & Unit"}
-                </button>
-              </form>
+            <form
+              onSubmit={handleAddTenantAndKyc}
+              className="rounded-3xl bg-white border border-slate-200 p-5 shadow-sm space-y-3 h-fit"
+            >
+              <div className="flex items-center gap-2 font-bold text-[#0F2942]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-teal-600 text-white">
+                  <UserPlus className="h-4 w-4" />
+                </span>
+                <span>Add New Tenant &amp; KYC</span>
+              </div>
 
-              <form
-                onSubmit={handleAssignTenant}
-                className="rounded-3xl bg-white border border-slate-200 p-5 shadow-sm space-y-3"
-              >
-                <div className="flex items-center gap-2 font-bold text-[#0F2942]">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-teal-600 text-white">
-                    <UserPlus className="h-4 w-4" />
-                  </span>
-                  <span>Assign Tenant &amp; KYC</span>
-                </div>
-                <select
-                  value={
-                    assignUnitId ||
-                    units.find((u) => u.status === "vacant")?.id ||
-                    units[0]?.id ||
-                    ""
-                  }
-                  onChange={(e) => setAssignUnitId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
-                >
-                  {units.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.label} ({u.floor ?? "Unit"} · {u.status})
-                    </option>
-                  ))}
-                </select>
-                <div className="grid grid-cols-2 gap-2">
+              <input
+                required
+                value={propertyName}
+                onChange={(e) => setPropertyName(e.target.value)}
+                placeholder="Building / Property Name"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              />
+              <input
+                required
+                value={propertyAddress}
+                onChange={(e) => setPropertyAddress(e.target.value)}
+                placeholder="Property Address"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  value={floor}
+                  onChange={(e) => setFloor(e.target.value)}
+                  placeholder="Floor (e.g. 1st Floor)"
+                  className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+                <input
+                  required
+                  value={unitLabel}
+                  onChange={(e) => setUnitLabel(e.target.value)}
+                  placeholder="Flat / Room (e.g. 101)"
+                  className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  required
+                  value={tenantName}
+                  onChange={(e) => setTenantName(e.target.value)}
+                  placeholder="Tenant Name"
+                  className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+                <input
+                  required
+                  value={tenantPhone}
+                  onChange={(e) => setTenantPhone(e.target.value)}
+                  placeholder="Mobile (+91...)"
+                  className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-600">
+                    Base Rent (₹)
+                  </label>
                   <input
-                    required
-                    value={tenantName}
-                    onChange={(e) => setTenantName(e.target.value)}
-                    placeholder="Tenant Name"
-                    className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                  />
-                  <input
-                    required
-                    value={tenantPhone}
-                    onChange={(e) => setTenantPhone(e.target.value)}
-                    placeholder="Phone (+91...)"
-                    className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="text-[11px] font-semibold text-slate-600">
-                      Base Rent (₹)
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={rentRupees}
-                      onChange={(e) => setRentRupees(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-semibold text-slate-600">
-                      Deposit (₹)
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={depositRupees}
-                      onChange={(e) => setDepositRupees(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                    />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    className="rounded-xl border border-slate-300 px-2 py-2 text-xs"
-                  />
-                  <input
-                    type="date"
-                    value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    className="rounded-xl border border-slate-300 px-2 py-2 text-xs"
+                    type="number"
+                    min="0"
+                    value={rentRupees}
+                    onChange={(e) => setRentRupees(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-semibold text-slate-600 flex items-center gap-1">
-                    <Upload className="h-3.5 w-3.5" /> KYC Upload (Aadhaar / PAN)
+                  <label className="text-[11px] font-semibold text-slate-600">
+                    Deposit (₹)
                   </label>
                   <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,application/pdf"
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      setUploadingKyc(true);
-                      const fd = new FormData();
-                      fd.append("file", file);
-                      const res = await fetch("/api/upload", {
-                        method: "POST",
-                        body: fd,
-                      });
-                      const json = await res.json();
-                      setUploadingKyc(false);
-                      if (res.ok) {
-                        setKycDocUrl(json.filePath);
-                        setFeedback(`KYC attached: ${file.name}`);
-                      }
-                    }}
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white"
+                    type="number"
+                    min="0"
+                    value={depositRupees}
+                    onChange={(e) => setDepositRupees(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                   />
-                  {uploadingKyc ? (
-                    <p className="text-[11px] text-blue-600 mt-1">Uploading KYC...</p>
-                  ) : kycDocUrl ? (
-                    <p className="text-[11px] text-teal-700 mt-1">Attached: {kycDocUrl}</p>
-                  ) : null}
                 </div>
-                <button
-                  type="submit"
-                  className="w-full rounded-xl bg-teal-600 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 cursor-pointer"
-                >
-                  Assign Tenant &amp; Generate Invite Code
-                </button>
-              </form>
-            </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="rounded-xl border border-slate-300 px-2 py-2 text-xs"
+                />
+                <input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="rounded-xl border border-slate-300 px-2 py-2 text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="text-[11px] font-semibold text-slate-600 flex items-center gap-1">
+                  <Upload className="h-3.5 w-3.5" /> KYC Upload (Aadhaar / PAN)
+                </label>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,application/pdf"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    setUploadingKyc(true);
+                    const fd = new FormData();
+                    fd.append("file", file);
+                    const res = await fetch("/api/upload", {
+                      method: "POST",
+                      body: fd,
+                    });
+                    const json = await res.json();
+                    setUploadingKyc(false);
+                    if (res.ok) {
+                      setKycDocUrl(json.filePath);
+                      setFeedback(`KYC attached: ${file.name}`);
+                    }
+                  }}
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white"
+                />
+                {uploadingKyc ? (
+                  <p className="text-[11px] text-blue-600 mt-1">Uploading KYC...</p>
+                ) : kycDocUrl ? (
+                  <p className="text-[11px] text-teal-700 mt-1">Attached: {kycDocUrl}</p>
+                ) : null}
+              </div>
+
+              <button
+                type="submit"
+                className="w-full rounded-xl bg-teal-600 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 cursor-pointer"
+              >
+                Add Tenant &amp; Generate Invite Code
+              </button>
+            </form>
           ) : null}
         </div>
       </div>
