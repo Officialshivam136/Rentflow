@@ -28,6 +28,7 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const title = typeof body?.title === "string" ? body.title.trim() : "";
   const message = typeof body?.message === "string" ? body.message.trim() : "";
+  const propertyId = typeof body?.propertyId === "string" ? body.propertyId.trim() : "";
 
   if (title.length < 2 || message.length < 3) {
     return NextResponse.json(
@@ -37,26 +38,50 @@ export async function POST(request: NextRequest) {
   }
 
   const store = getMockStore();
-  const tenants = store.profiles.filter((p) => p.role === "tenant");
+  let targetTenantIds: string[] = [];
+  let buildingLabel = "All Buildings";
 
-  for (const tenant of tenants) {
+  if (propertyId && propertyId !== "all") {
+    const property = store.properties.find(
+      (p) => p.id === propertyId && p.ownerId === profile.id
+    );
+    if (property) {
+      buildingLabel = property.name;
+      const unitIds = new Set(
+        store.units.filter((u) => u.propertyId === property.id).map((u) => u.id)
+      );
+      targetTenantIds = store.leases
+        .filter((l) => unitIds.has(l.unitId) && Boolean(l.tenantId))
+        .map((l) => l.tenantId as string);
+    }
+  } else {
+    targetTenantIds = store.profiles
+      .filter((p) => p.role === "tenant")
+      .map((p) => p.id);
+  }
+
+  const uniqueTenantIds = Array.from(new Set(targetTenantIds));
+  for (const tenantId of uniqueTenantIds) {
     addNotification(store, {
-      userId: tenant.id,
-      title: `Announcement: ${title}`,
+      userId: tenantId,
+      title: `[${buildingLabel}] ${title}`,
       message,
       type: "info",
     });
   }
 
-  // Also record a copy for the landlord so they see sent announcements
+  // Record a copy for the landlord
   const landlordCopy = addNotification(store, {
     userId: profile.id,
-    title: `Announcement: ${title}`,
+    title: `Sent to ${buildingLabel} (${uniqueTenantIds.length} tenants): ${title}`,
     message,
     type: "info",
   });
 
-  return NextResponse.json({ announcement: landlordCopy }, { status: 201 });
+  return NextResponse.json(
+    { announcement: landlordCopy, recipientCount: uniqueTenantIds.length },
+    { status: 201 }
+  );
 }
 
 export async function PATCH(request: NextRequest) {

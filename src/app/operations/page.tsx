@@ -17,6 +17,7 @@ export default function MaintenanceAndAnnouncementsPage() {
   const [reqDesc, setReqDesc] = useState("");
 
   // Announcement form (Landlord)
+  const [annPropertyId, setAnnPropertyId] = useState("");
   const [annTitle, setAnnTitle] = useState("");
   const [annMessage, setAnnMessage] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -28,7 +29,7 @@ export default function MaintenanceAndAnnouncementsPage() {
     return <div className="p-8 text-center text-sm text-red-600">{error ?? "Error"}</div>;
   }
 
-  const { profile, leases, requests, notifications, summary } = data;
+  const { profile, properties, leases, requests, notifications, summary } = data;
   const isLandlord = profile.role === "landlord";
   const activeLeaseId = leases[0]?.id ?? "";
 
@@ -68,15 +69,23 @@ export default function MaintenanceAndAnnouncementsPage() {
 
   async function handlePostAnnouncement(e: React.FormEvent) {
     e.preventDefault();
+    const targetPropertyId = annPropertyId || properties[0]?.id || "all";
     const res = await fetch("/api/notifications", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: annTitle, message: annMessage }),
+      body: JSON.stringify({
+        propertyId: targetPropertyId,
+        title: annTitle,
+        message: annMessage,
+      }),
     });
+    const json = await res.json();
     if (res.ok) {
       setAnnTitle("");
       setAnnMessage("");
-      setFeedback("Announcement sent to all tenants.");
+      setFeedback(
+        `Announcement sent to ${json.recipientCount ?? "all"} tenant(s) in the building.`
+      );
       await refresh();
     }
   }
@@ -91,10 +100,12 @@ export default function MaintenanceAndAnnouncementsPage() {
       <div className="space-y-8">
         <div>
           <h1 className="text-2xl font-bold text-[#0F2942]">
-            Maintenance &amp; Announcements
+            {isLandlord ? "Building Announcements" : "Maintenance & Announcements"}
           </h1>
           <p className="text-sm text-slate-600">
-            Track repair requests and share building announcements with tenants.
+            {isLandlord
+              ? "Send important announcements to all tenants in a building."
+              : "Track repair requests and view announcements from your landlord."}
           </p>
         </div>
 
@@ -104,8 +115,9 @@ export default function MaintenanceAndAnnouncementsPage() {
           </div>
         ) : null}
 
-        {/* Maintenance Requests */}
-        <section id="requests" className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Maintenance Requests (Tenant Only) */}
+        {!isLandlord ? (
+          <section id="requests" className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-3">
             <h2 className="text-lg font-bold text-[#0F2942] flex items-center gap-2">
               <Wrench className="h-5 w-5 text-blue-600" />
@@ -201,6 +213,7 @@ export default function MaintenanceAndAnnouncementsPage() {
             </button>
           </form>
         </section>
+        ) : null}
 
         {/* Announcements & Alerts */}
         <section id="notifications" className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -242,10 +255,25 @@ export default function MaintenanceAndAnnouncementsPage() {
               onSubmit={handlePostAnnouncement}
               className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-3 h-fit"
             >
-              <h3 className="text-base font-bold text-[#0F2942]">Post Announcement</h3>
+              <h3 className="text-base font-bold text-[#0F2942]">Post Building Announcement</h3>
               <p className="text-xs text-slate-500">
-                Broadcast a notice to all tenants (e.g. water tank cleaning, society meeting).
+                Goes directly to every tenant&apos;s app in the selected building.
               </p>
+              <div>
+                <label className="text-[11px] font-semibold text-slate-600">Building</label>
+                <select
+                  value={annPropertyId || properties[0]?.id || "all"}
+                  onChange={(e) => setAnnPropertyId(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
+                >
+                  {properties.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                  <option value="all">All Buildings</option>
+                </select>
+              </div>
               <input
                 required
                 value={annTitle}
@@ -265,7 +293,7 @@ export default function MaintenanceAndAnnouncementsPage() {
                 type="submit"
                 className="w-full rounded-xl bg-[#0F2942] py-2 text-sm font-semibold text-white hover:bg-slate-800 cursor-pointer"
               >
-                Send to All Tenants
+                Send to Building Tenants
               </button>
             </form>
           ) : null}

@@ -11,6 +11,7 @@ import {
   FileText,
   Home,
   LogOut,
+  Megaphone,
   Receipt,
   Wrench,
 } from "lucide-react";
@@ -38,7 +39,7 @@ export function AppShell({
         { href: "/properties", label: "Properties", icon: Building2 },
         { href: "/billing", label: "Bills", icon: Receipt },
         { href: "/payments", label: "Payments", icon: CreditCard },
-        { href: "/operations", label: "Maintenance", icon: Wrench },
+        { href: "/operations", label: "Announce", icon: Megaphone },
       ]
     : [
         { href: "/dashboard", label: "Home", icon: Home },
