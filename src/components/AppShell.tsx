@@ -38,14 +38,14 @@ export function AppShell({
         { href: "/properties", label: "Properties", icon: Building2 },
         { href: "/billing", label: "Bills", icon: Receipt },
         { href: "/payments", label: "Payments", icon: CreditCard },
-        { href: "/operations", label: "Ops & Docs", icon: Wrench },
+        { href: "/operations", label: "Maintenance", icon: Wrench },
       ]
     : [
         { href: "/dashboard", label: "Home", icon: Home },
         { href: "/properties", label: "Lease & Split", icon: Building2 },
         { href: "/billing", label: "Statement", icon: FileText },
         { href: "/payments", label: "Payments", icon: CreditCard },
-        { href: "/operations", label: "Ops & Docs", icon: Wrench },
+        { href: "/operations", label: "Maintenance", icon: Wrench },
       ];
 
   async function handleLogout() {
