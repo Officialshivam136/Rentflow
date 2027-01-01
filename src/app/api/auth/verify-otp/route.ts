@@ -26,6 +26,8 @@ export async function POST(request: NextRequest) {
   }
 
   const { role, email, phone, name, otp } = parsed.data;
+  const inviteCode =
+    typeof body?.inviteCode === "string" ? body.inviteCode.trim().toUpperCase() : "";
   const identifier = (email || phone || "").toLowerCase();
 
   if (isSupabaseConfigured() && email) {
@@ -87,6 +89,16 @@ export async function POST(request: NextRequest) {
 
   if (!profile) {
     return NextResponse.json({ error: "Profile not found" }, { status: 404 });
+  }
+
+  // Auto-link tenant to lease if a valid Landlord Invite Code was provided
+  if (role === "tenant" && inviteCode) {
+    const matchedLease = store.leases.find(
+      (l) => l.inviteCode?.toUpperCase() === inviteCode
+    );
+    if (matchedLease) {
+      matchedLease.tenantId = profile.id;
+    }
   }
 
   const response = NextResponse.json({ profile, verified: true });

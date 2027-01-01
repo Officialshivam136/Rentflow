@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { CheckCircle2, Eye, Megaphone, Wrench } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { EmptyState } from "@/components/EmptyState";
@@ -25,6 +25,32 @@ export default function AnnouncementsAndMaintenancePage() {
   const [annMessage, setAnnMessage] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
 
+  const isLandlord = data?.profile.role === "landlord";
+
+  // Automatically record read receipts when Tenant opens Notice Board
+  useEffect(() => {
+    if (!data || isLandlord) return;
+    const readIds = new Set(
+      data.announcementReads
+        .filter((r) => r.tenantId === data.profile.id)
+        .map((r) => r.announcementId)
+    );
+    const unread = data.announcements.filter((a) => !readIds.has(a.id));
+    if (unread.length === 0) return;
+
+    Promise.all(
+      unread.map((a) =>
+        fetch("/api/announcements", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ announcementId: a.id }),
+        })
+      )
+    )
+      .then(() => refresh())
+      .catch(() => {});
+  }, [data, isLandlord, refresh]);
+
   if (loading) {
     return <div className="p-8 text-center text-sm text-slate-600">Loading...</div>;
   }
@@ -44,7 +70,6 @@ export default function AnnouncementsAndMaintenancePage() {
     summary,
   } = data;
 
-  const isLandlord = profile.role === "landlord";
   const activeLeaseId = leases[0]?.id ?? "";
   const selectedPropId = annPropertyId || properties[0]?.id || "";
   const floorsInProp = Array.from(

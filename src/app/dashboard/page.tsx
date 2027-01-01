@@ -470,34 +470,74 @@ export default function DashboardPage() {
           </FadeIn>
         ) : (
           <FadeIn delay={0.14}>
-            <Card className="rounded-3xl">
-              <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                  <CardTitle className="text-lg">
-                    Your Bill Breakdown ({latestCycle?.period})
-                  </CardTitle>
-                  <CardDescription>Due {latestCycle?.dueDate}</CardDescription>
-                </div>
-                <Link
-                  href="/payments"
-                  className="inline-flex items-center gap-1 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 shadow-xs"
-                >
-                  Record Payment <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </CardHeader>
-              <CardContent>
-                <div className="divide-y divide-slate-100">
-                  {latestCharges.map((chg) => (
-                    <div key={chg.id} className="py-3 flex justify-between text-sm">
-                      <span className="text-slate-800">{chg.description}</span>
-                      <span className="font-semibold tabular-nums">
-                        {formatINR(chg.amount)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
+            <div className="space-y-4">
+              <Card className="rounded-3xl">
+                <CardHeader className="flex flex-row items-center justify-between gap-2">
+                  <div>
+                    <CardTitle className="text-lg">
+                      Your Invoice ({latestCycle?.period})
+                    </CardTitle>
+                    <CardDescription>
+                      Due {latestCycle?.dueDate} ·{" "}
+                      {latestCycle?.status === "paid" ? "Paid ✓" : "Payment Pending"}
+                    </CardDescription>
+                  </div>
+                  {pendingPaise > 0 ? (
+                    <Link
+                      href="/payments"
+                      className="inline-flex items-center gap-1 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 shadow-xs"
+                    >
+                      Pay Now <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  ) : (
+                    <Link
+                      href="/payments"
+                      className="inline-flex items-center gap-1 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-teal-700 shadow-xs"
+                    >
+                      Download HRA Receipt
+                    </Link>
+                  )}
+                </CardHeader>
+                <CardContent>
+                  <div className="divide-y divide-slate-100">
+                    {latestCharges.map((chg) => (
+                      <div key={chg.id} className="py-3 flex justify-between gap-3 text-sm">
+                        <div>
+                          <div className="text-slate-800 font-medium">{chg.description}</div>
+                          {chg.note ? (
+                            <div className="text-xs text-slate-500">{chg.note}</div>
+                          ) : null}
+                        </div>
+                        <span className="font-semibold tabular-nums shrink-0">
+                          {formatINR(chg.amount)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {data.announcements.length > 0 ? (
+                <Card className="rounded-3xl border-amber-200 bg-amber-50/40">
+                  <CardHeader className="pb-2 flex flex-row items-center justify-between">
+                    <CardTitle className="text-sm text-amber-900">
+                      Latest Notice: {data.announcements[0].title}
+                    </CardTitle>
+                    <Link
+                      href="/operations"
+                      className="text-xs font-semibold text-blue-600 hover:underline"
+                    >
+                      All Notices
+                    </Link>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-xs text-slate-700">
+                      {data.announcements[0].message}
+                    </p>
+                  </CardContent>
+                </Card>
+              ) : null}
+            </div>
           </FadeIn>
         )}
       </div>

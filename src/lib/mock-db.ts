@@ -43,6 +43,7 @@ function createSeedStore(): MockStore {
     name: "Arjun Mehta",
     phone: "+91 98765 43210",
     email: "arjun.mehta@rentflow.demo",
+    pan: "AAAPM4821K",
     createdAt: "2026-10-01T09:00:00Z",
   };
 

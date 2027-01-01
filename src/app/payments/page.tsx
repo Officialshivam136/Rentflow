@@ -123,20 +123,24 @@ export default function PaymentsPage() {
     const unit = lease ? units.find((u) => u.id === lease.unitId) : undefined;
     const property = unit ? properties.find((p) => p.id === unit.propertyId) : undefined;
     const tenant = lease ? profiles.find((p) => p.id === lease.tenantId) : undefined;
-    const invoiceNo = `INV-${cycle?.period ?? "2027"}-${pay.id.slice(-4).toUpperCase()}`;
+    const landlord = property
+      ? profiles.find((p) => p.id === property.ownerId)
+      : profiles.find((p) => p.role === "landlord");
+    const invoiceNo = `HRA-${cycle?.period ?? "2027"}-${pay.id.slice(-4).toUpperCase()}`;
 
     const text = [
-      `RENTALS MONTH-END RECEIPT (${invoiceNo})`,
-      `Status: VERIFIED & RECEIVED`,
-      `Property: ${property?.name ?? "Rentals Property"} (${unit?.label ?? "Unit"})`,
+      `RENTALS HRA-COMPLIANT RENT RECEIPT (${invoiceNo})`,
+      `Status: VERIFIED & PAID`,
       `Tenant: ${tenant?.name ?? "Tenant"}`,
-      `Billing Period: ${cycle?.period ?? "-"}`,
-      `Amount Received: ${formatINR(pay.amount)}`,
+      `Landlord: ${landlord?.name ?? "Landlord"}${landlord?.pan ? ` (PAN: ${landlord.pan})` : ""}`,
+      `Property Address: ${property?.name ?? "Property"}, ${unit?.label ?? "Unit"} — ${property?.address ?? ""}`,
+      `Rent Period: ${cycle?.period ?? "-"}`,
+      `Amount Paid: ${formatINR(pay.amount)}`,
       `Method: ${pay.method.toUpperCase()}${pay.reference ? ` (Ref: ${pay.reference})` : ""}`,
-      `Paid Date: ${new Date(pay.paidAt).toLocaleDateString("en-IN")}`,
+      `Payment Date: ${new Date(pay.paidAt).toLocaleDateString("en-IN")}`,
     ].join("\n");
 
-    return { cycle, unit, property, tenant, invoiceNo, text };
+    return { cycle, unit, property, tenant, landlord, invoiceNo, text };
   }
 
   async function handleShareInvoice(pay: Payment) {
@@ -413,9 +417,9 @@ export default function PaymentsPage() {
           </form>
         </div>
 
-        {/* Month-End Receipt / Invoice Modal */}
+        {/* HRA-Compliant Rent Receipt Modal */}
         {invoicePayment ? (() => {
-          const { cycle, unit, property, tenant, invoiceNo } =
+          const { cycle, unit, property, tenant, landlord, invoiceNo } =
             buildInvoiceDetails(invoicePayment);
           return (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
@@ -423,10 +427,10 @@ export default function PaymentsPage() {
                 <div className="flex items-start justify-between">
                   <div>
                     <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 border border-teal-200 px-2.5 py-0.5 text-xs font-bold text-teal-700">
-                      <BadgeCheck className="h-3.5 w-3.5" /> Amount Received · Verified
+                      <BadgeCheck className="h-3.5 w-3.5" /> HRA Rent Receipt · Verified
                     </span>
                     <h3 className="mt-2 text-lg font-bold text-[#0F2942]">
-                      Month-End Invoice ({invoiceNo})
+                      Receipt ({invoiceNo})
                     </h3>
                   </div>
                   <button
@@ -439,39 +443,47 @@ export default function PaymentsPage() {
                 </div>
 
                 <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Property</span>
-                    <span className="font-semibold text-slate-900">
-                      {property?.name ?? "RentFlow"} · {unit?.label ?? "Unit"}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Tenant</span>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500">Tenant Name</span>
                     <span className="font-semibold text-slate-900">
                       {tenant?.name ?? "Tenant"}
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Billing Month</span>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500">Landlord &amp; PAN</span>
+                    <span className="font-semibold text-slate-900 text-right">
+                      {landlord?.name ?? "Landlord"}
+                      {landlord?.pan ? ` · PAN: ${landlord.pan}` : ""}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500">Property Address</span>
+                    <span className="font-semibold text-slate-900 text-right max-w-[220px]">
+                      {property?.name ?? "Rentals"} · {unit?.label ?? "Unit"}
+                      {property?.address ? `, ${property.address}` : ""}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500">Rent Period</span>
                     <span className="font-semibold text-slate-900">
                       {cycle?.period ?? "-"}
                     </span>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-2">
                     <span className="text-slate-500">Method / Ref</span>
                     <span className="font-semibold text-slate-900">
                       {invoicePayment.method.toUpperCase()}
                       {invoicePayment.reference ? ` · ${invoicePayment.reference}` : ""}
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Paid On</span>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500">Payment Date</span>
                     <span className="font-semibold text-slate-900">
                       {new Date(invoicePayment.paidAt).toLocaleDateString("en-IN")}
                     </span>
                   </div>
                   <div className="border-t border-slate-200 pt-2 flex justify-between text-sm font-bold text-[#0F2942]">
-                    <span>Total Amount Received</span>
+                    <span>Amount Paid (HRA)</span>
                     <span className="tabular-nums">
                       {formatINR(invoicePayment.amount)}
                     </span>

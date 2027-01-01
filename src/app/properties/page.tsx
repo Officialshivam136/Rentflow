@@ -218,17 +218,26 @@ export default function PropertiesPage() {
                                   ) : null}
                                 </div>
                                 {lease ? (
-                                  <div className="text-xs text-slate-600 mt-0.5">
-                                    {tenant ? <strong>{tenant.name} · </strong> : null}
-                                    Rent:{" "}
-                                    <span className="font-semibold">
-                                      {formatINR(lease.rentAmount)}
-                                    </span>
-                                    /mo · Deposit {formatINR(lease.deposit)}
-                                    {lease.inviteCode ? (
-                                      <span className="ml-2 rounded bg-blue-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-blue-700">
-                                        {lease.inviteCode}
+                                  <div className="text-xs text-slate-600 mt-1 space-y-0.5">
+                                    <div>
+                                      {tenant && isLandlord ? <strong>{tenant.name} · </strong> : null}
+                                      Rent:{" "}
+                                      <span className="font-semibold">
+                                        {formatINR(lease.rentAmount)}
                                       </span>
+                                      /mo · Deposit {formatINR(lease.deposit)}
+                                      {lease.inviteCode ? (
+                                        <span className="ml-2 rounded bg-blue-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-blue-700">
+                                          {lease.inviteCode}
+                                        </span>
+                                      ) : null}
+                                    </div>
+                                    {!isLandlord ? (
+                                      <div className="text-[11px] text-slate-500">
+                                        Lease: {lease.startDate} to {lease.endDate} · Landlord:{" "}
+                                        {profiles.find((p) => p.id === prop.ownerId)?.name ?? "Owner"} (
+                                        {profiles.find((p) => p.id === prop.ownerId)?.phone ?? ""})
+                                      </div>
                                     ) : null}
                                   </div>
                                 ) : (

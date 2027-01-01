@@ -29,6 +29,7 @@ export function RoleAuthPortal({
     isLandlord ? "+91 98765 43210" : "+91 98111 22334"
   );
   const [otp, setOtp] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
   const [step, setStep] = useState<"request" | "verify">("request");
   const [devOtpPreview, setDevOtpPreview] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -41,6 +42,12 @@ export function RoleAuthPortal({
       .then((d) => {
         if (d.authenticated && d.profile?.role === fixedRole) {
           router.replace("/dashboard");
+          return;
+        }
+        const params = new URLSearchParams(window.location.search);
+        const codeParam = params.get("code");
+        if (codeParam) {
+          setInviteCode(codeParam);
         }
       })
       .catch(() => {});
@@ -91,6 +98,7 @@ export function RoleAuthPortal({
           email: email || undefined,
           phone: phone || undefined,
           name: name || undefined,
+          inviteCode: inviteCode || undefined,
           otp,
         }),
       });
@@ -215,6 +223,21 @@ export function RoleAuthPortal({
                 />
               </div>
             </div>
+
+            {!isLandlord ? (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Landlord Invite Code (optional, e.g. RNT-4A2B)
+                </label>
+                <input
+                  type="text"
+                  value={inviteCode}
+                  onChange={(e) => setInviteCode(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono uppercase"
+                  placeholder="RNT-XXXX"
+                />
+              </div>
+            ) : null}
 
             {error ? (
               <p className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">

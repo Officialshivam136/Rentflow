@@ -86,6 +86,7 @@ export async function GET() {
       name: p.name,
       role: p.role,
       phone: p.phone,
+      pan: p.pan,
     })),
     billingCycles,
     charges,
