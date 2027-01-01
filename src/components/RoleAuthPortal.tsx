@@ -34,6 +34,11 @@ export function RoleAuthPortal({
       .then((d) => {
         if (d.authenticated && d.profile?.role === fixedRole) {
           router.replace("/dashboard");
+          return;
+        }
+        const errParam = new URLSearchParams(window.location.search).get("error");
+        if (errParam) {
+          setError(errParam);
         }
       })
       .catch(() => {});
@@ -70,34 +75,8 @@ export function RoleAuthPortal({
     }
   }
 
-  async function handleGoogleSignIn() {
-    const email = window.prompt(
-      `Enter your Google Email to sign in as ${isLandlord ? "Landlord" : "Tenant"}:`
-    );
-    if (!email) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/auth/google", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          role: fixedRole,
-          email: email.trim(),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error ?? "Google sign-in failed");
-        setLoading(false);
-        return;
-      }
-      router.push("/dashboard");
-      router.refresh();
-    } catch {
-      setError("Network error during Google sign-in");
-      setLoading(false);
-    }
+  function handleGoogleSignIn() {
+    window.location.href = `/api/auth/google/start?role=${fixedRole}`;
   }
 
   return (
