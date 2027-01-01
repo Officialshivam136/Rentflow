@@ -62,8 +62,8 @@ export function AppShell({
           <div className="flex items-center gap-3">
             <Link href="/dashboard" className="flex items-center gap-2 font-bold tracking-tight text-lg">
               <img
-                src="/logo-3d.png"
-                alt="RentFlow 3D Logo"
+                src={isLandlord ? "/landlord-icon-512.png" : "/tenant-icon-512.png"}
+                alt={`RentFlow ${isLandlord ? "Landlord" : "Tenant"} 3D Logo`}
                 className="h-8 w-8 rounded-lg object-cover"
               />
               <span>RentFlow</span>
