@@ -126,9 +126,9 @@ export default function PaymentsPage() {
     const invoiceNo = `INV-${cycle?.period ?? "2027"}-${pay.id.slice(-4).toUpperCase()}`;
 
     const text = [
-      `RENTFLOW MONTH-END RECEIPT (${invoiceNo})`,
+      `RENTALS MONTH-END RECEIPT (${invoiceNo})`,
       `Status: VERIFIED & RECEIVED`,
-      `Property: ${property?.name ?? "RentFlow Property"} (${unit?.label ?? "Unit"})`,
+      `Property: ${property?.name ?? "Rentals Property"} (${unit?.label ?? "Unit"})`,
       `Tenant: ${tenant?.name ?? "Tenant"}`,
       `Billing Period: ${cycle?.period ?? "-"}`,
       `Amount Received: ${formatINR(pay.amount)}`,

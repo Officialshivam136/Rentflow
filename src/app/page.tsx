@@ -117,10 +117,10 @@ export default function WelcomePage() {
           <div className="flex items-center gap-2.5">
             <img
               src="/logo-3d.png"
-              alt="RentFlow 3D Logo"
+              alt="Rentals 3D Logo"
               className="h-9 w-9 rounded-xl object-cover shadow-sm"
             />
-            <span className="text-xl font-bold tracking-tight">RentFlow</span>
+            <span className="text-xl font-bold tracking-tight">Rentals</span>
           </div>
           <span className="rounded-full bg-teal-500/20 border border-teal-400/30 px-3 py-1 text-xs font-semibold text-teal-200">
             OTP &amp; Email Verification

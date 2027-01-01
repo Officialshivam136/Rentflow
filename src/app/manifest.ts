@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "RentFlow — Rental Operations & Billing",
-    short_name: "RentFlow",
+    name: "Rentals — Rental Operations & Billing",
+    short_name: "Rentals",
     description:
       "Manage monthly rent, electricity meter readings, split roommate shares, payments, documents, and repairs.",
     start_url: "/",

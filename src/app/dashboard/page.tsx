@@ -30,7 +30,7 @@ export default function DashboardPage() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F6F8FB] text-sm text-slate-600">
-        Loading RentFlow...
+        Loading Rentals...
       </div>
     );
   }

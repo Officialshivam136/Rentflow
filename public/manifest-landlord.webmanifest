@@ -1,7 +1,7 @@
 {
   "id": "/landlord",
-  "name": "RentFlow Landlord",
-  "short_name": "RF Landlord",
+  "name": "Rentals Landlord",
+  "short_name": "Rentals Landlord",
   "description": "Manage properties, units, leases, meter readings, and verify tenant payments.",
   "start_url": "/landlord",
   "scope": "/",

@@ -64,10 +64,10 @@ export function AppShell({
             <Link href="/dashboard" className="flex items-center gap-2 font-bold tracking-tight text-lg">
               <img
                 src={isLandlord ? "/landlord-icon-512.png" : "/tenant-icon-512.png"}
-                alt={`RentFlow ${isLandlord ? "Landlord" : "Tenant"} 3D Logo`}
+                alt={`Rentals ${isLandlord ? "Landlord" : "Tenant"} 3D Logo`}
                 className="h-8 w-8 rounded-lg object-cover"
               />
-              <span>RentFlow</span>
+              <span>Rentals</span>
             </Link>
             <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-medium capitalize text-teal-200">
               {profile.role}

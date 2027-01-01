@@ -137,12 +137,12 @@ export function RoleAuthPortal({
           <div className="flex items-center gap-3">
             <img
               src={isLandlord ? "/landlord-icon-512.png" : "/tenant-icon-512.png"}
-              alt={`RentFlow ${isLandlord ? "Landlord" : "Tenant"} 3D Logo`}
+              alt={`Rentals ${isLandlord ? "Landlord" : "Tenant"} 3D Logo`}
               className="h-11 w-11 rounded-2xl object-cover shadow-sm"
             />
             <div>
               <h1 className="text-lg font-bold text-[#0F2942]">
-                RentFlow {isLandlord ? "Landlord" : "Tenant"}
+                Rentals {isLandlord ? "Landlord" : "Tenant"}
               </h1>
               <p className="text-xs text-slate-500">
                 {isLandlord

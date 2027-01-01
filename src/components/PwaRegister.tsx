@@ -43,7 +43,7 @@ export function PwaRegister() {
       className="fixed bottom-20 right-4 z-40 md:bottom-6 inline-flex items-center gap-2 rounded-full bg-[#0F2942] px-4 py-2.5 text-xs font-semibold text-white shadow-lg border border-blue-400/30 hover:bg-blue-700 cursor-pointer"
     >
       <Download className="h-4 w-4" />
-      Install RentFlow App
+      Install Rentals App
     </button>
   );
 }

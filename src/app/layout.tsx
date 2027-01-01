@@ -21,13 +21,13 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "RentFlow — Rental Operations & Transparent Billing",
+  title: "Rentals — Rental Operations & Transparent Billing",
   description:
-    "Manage rent, electricity meter readings, payments, documents, and maintenance requests in one place.",
+    "Manage rent, electricity meter readings, payments, and building announcements in one place.",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "RentFlow",
+    title: "Rentals",
   },
 };
 

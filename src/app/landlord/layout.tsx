@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "RentFlow Landlord — Property & Billing App",
+  title: "Rentals Landlord — Property & Billing App",
   manifest: "/manifest-landlord.webmanifest",
   icons: {
     icon: "/landlord-icon-192.png",
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "RF Landlord",
+    title: "Rentals Landlord",
   },
 };
 
