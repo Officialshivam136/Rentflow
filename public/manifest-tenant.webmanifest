@@ -1,7 +1,7 @@
 {
   "id": "/tenant",
-  "name": "Rentals Tenant",
-  "short_name": "Rentals Tenant",
+  "name": "Rentals Tenants",
+  "short_name": "Rentals Tenants",
   "description": "View monthly rent & electricity statements, split roommate shares, pay & track repairs.",
   "start_url": "/tenant",
   "scope": "/",

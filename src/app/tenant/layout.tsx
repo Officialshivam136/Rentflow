@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Rentals Tenant — Rent & Utility App",
+  title: "Rentals Tenants — Rent & Utility App",
   manifest: "/manifest-tenant.webmanifest",
   icons: {
     icon: "/tenant-icon-192.png",
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Rentals Tenant",
+    title: "Rentals Tenants",
   },
 };
 
