@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentProfile } from "@/lib/auth";
 import {
   addAuditLog,
+  addNotification,
   canAccessLease,
   getMockStore,
   recalculateCycleTotals,
@@ -40,13 +41,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ calculation: calc });
   }
 
-  if (profile.role !== "landlord") {
-    return NextResponse.json(
-      { error: "Only landlords can save meter charges to a billing cycle" },
-      { status: 403 }
-    );
-  }
-
   if (!parsed.data.cycleId) {
     return NextResponse.json(
       { error: "cycleId is required when saveToCycle is true" },
@@ -72,9 +66,14 @@ export async function POST(request: NextRequest) {
     fixedCharge: calc.fixedChargePaise,
     billAmount: calc.billAmountPaise,
     proofUrl: parsed.data.proofUrl,
+    submittedByRole: profile.role,
     recordedAt: new Date().toISOString(),
   };
   store.meterReadings.push(reading);
+
+  if (profile.role === "tenant") {
+    cycle.submittedByRole = "tenant";
+  }
 
   const charge = {
     id: `chg-elec-${Date.now()}`,
@@ -101,8 +100,23 @@ export async function POST(request: NextRequest) {
     metadata: {
       units: calc.units,
       billAmountPaise: calc.billAmountPaise,
+      submittedByRole: profile.role,
     },
   });
+
+  if (profile.role === "tenant") {
+    const lease = store.leases.find((l) => l.id === cycle.leaseId);
+    const unit = lease ? store.units.find((u) => u.id === lease.unitId) : null;
+    const prop = unit ? store.properties.find((p) => p.id === unit.propertyId) : null;
+    if (prop?.ownerId) {
+      addNotification(store, {
+        userId: prop.ownerId,
+        title: `Meter Reading & Bill Uploaded (${profile.name})`,
+        message: `${calc.units} units (${formatINR(calc.billAmountPaise)}) uploaded for ${cycle.period}.`,
+        type: "bill",
+      });
+    }
+  }
 
   return NextResponse.json(
     { calculation: calc, reading, charge, cycle: updatedCycle },

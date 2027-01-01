@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Calculator, FileText, Plus, Printer, Zap } from "lucide-react";
+import { Calculator, FileText, Printer, Upload, Zap } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { EmptyState } from "@/components/EmptyState";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -17,41 +17,57 @@ import {
 export default function BillingPage() {
   const { data, loading, error, refresh } = useDashboardData();
 
-  const [newPeriod, setNewPeriod] = useState("2027-02");
-  const [newDueDate, setNewDueDate] = useState("2027-02-05");
-  const [newCycleLeaseId, setNewCycleLeaseId] = useState("");
-
   const [selectedCycleId, setSelectedCycleId] = useState("");
-  const [chargeCategory, setChargeCategory] = useState<
-    "rent" | "electricity" | "water" | "maintenance" | "parking" | "gas" | "other"
-  >("water");
-  const [chargeDesc, setChargeDesc] = useState("");
-  const [chargeRupees, setChargeRupees] = useState("");
-  const [chargeNote, setChargeNote] = useState("");
-  const [chargeProofUrl, setChargeProofUrl] = useState("");
-  const [uploadingChargeProof, setUploadingChargeProof] = useState(false);
 
-  // Meter calculator state
+  // Tenant Meter & Bill Upload state
   const [prevReading, setPrevReading] = useState("4455");
   const [currReading, setCurrReading] = useState("4615");
   const [rateRupees, setRateRupees] = useState("8");
   const [fixedRupees, setFixedRupees] = useState("200");
   const [meterProofUrl, setMeterProofUrl] = useState("");
   const [uploadingMeterProof, setUploadingMeterProof] = useState(false);
+
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
 
   if (loading) {
-    return <div className="p-8 text-center text-sm text-slate-600">Loading billing statements...</div>;
+    return (
+      <div className="p-8 text-center text-sm text-slate-600">
+        Loading bills &amp; meter readings...
+      </div>
+    );
   }
   if (error || !data) {
     return <div className="p-8 text-center text-sm text-red-600">{error ?? "Error"}</div>;
   }
 
-  const { profile, leases, units, profiles, billingCycles, charges, meterReadings, summary } = data;
+  const {
+    profile,
+    leases,
+    units,
+    profiles,
+    billingCycles,
+    charges,
+    meterReadings,
+    payments,
+    summary,
+  } = data;
+
   const isLandlord = profile.role === "landlord";
-  const activeCycleId = selectedCycleId || billingCycles[0]?.id || "";
-  const activeCycle = billingCycles.find((c) => c.id === activeCycleId);
+
+  // For Landlord: ONLY show bills where the tenant has uploaded a meter reading or payment/bill proof
+  const visibleCycles = isLandlord
+    ? billingCycles.filter((cycle) => {
+        const hasTenantMeter = meterReadings.some(
+          (m) => m.cycleId === cycle.id && (m.submittedByRole === "tenant" || Boolean(m.proofUrl))
+        );
+        const hasTenantPayment = payments.some((p) => p.cycleId === cycle.id);
+        return cycle.submittedByRole === "tenant" || hasTenantMeter || hasTenantPayment;
+      })
+    : billingCycles;
+
+  const activeCycleId = selectedCycleId || visibleCycles[0]?.id || "";
+  const activeCycle = visibleCycles.find((c) => c.id === activeCycleId);
 
   let liveMeterPreview: ReturnType<typeof calculateElectricityBill> | null = null;
   try {
@@ -63,58 +79,6 @@ export default function BillingPage() {
     });
   } catch {
     liveMeterPreview = null;
-  }
-
-  async function handleOpenCycle(e: React.FormEvent) {
-    e.preventDefault();
-    setFeedback(null);
-    setErrMsg(null);
-    const leaseId = newCycleLeaseId || leases[0]?.id;
-    if (!leaseId) return;
-
-    const res = await fetch("/api/billing-cycles", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ leaseId, period: newPeriod, dueDate: newDueDate }),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      setErrMsg(json.error ?? "Failed to open billing cycle");
-      return;
-    }
-    setSelectedCycleId(json.cycle.id);
-    setFeedback(`Opened billing cycle for ${newPeriod}`);
-    await refresh();
-  }
-
-  async function handleAddCharge(e: React.FormEvent) {
-    e.preventDefault();
-    if (!activeCycleId) return;
-    setFeedback(null);
-    setErrMsg(null);
-
-    const res = await fetch(`/api/billing-cycles/${activeCycleId}/charges`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        category: chargeCategory,
-        description: chargeDesc,
-        amount: toPaise(Number(chargeRupees) || 0),
-        proofUrl: chargeProofUrl || undefined,
-        note: chargeNote || undefined,
-      }),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      setErrMsg(json.error ?? "Failed to add charge");
-      return;
-    }
-    setChargeDesc("");
-    setChargeRupees("");
-    setChargeNote("");
-    setChargeProofUrl("");
-    setFeedback("Extra charge added to statement.");
-    await refresh();
   }
 
   async function handleSaveMeterToCycle(e: React.FormEvent) {
@@ -139,11 +103,13 @@ export default function BillingPage() {
     });
     const json = await res.json();
     if (!res.ok) {
-      setErrMsg(json.error ?? "Failed to save meter reading");
+      setErrMsg(json.error ?? "Failed to submit meter reading");
       return;
     }
     setMeterProofUrl("");
-    setFeedback(`Electricity bill (${formatINR(json.calculation.billAmountPaise)}) added to ${activeCycle.period}`);
+    setFeedback(
+      `Meter reading & bill (${formatINR(json.calculation.billAmountPaise)}) submitted to landlord for ${activeCycle.period}.`
+    );
     await refresh();
   }
 
@@ -153,45 +119,22 @@ export default function BillingPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-[#0F2942]">
-              {isLandlord ? "Bills & Meter Readings" : "Monthly Statements"}
+              {isLandlord ? "Tenant-Uploaded Bills & Meter Readings" : "My Bills & Meter Upload"}
             </h1>
             <p className="text-sm text-slate-600">
-              Every rupee is itemized with transparent meter readings and proof notes.
+              {isLandlord
+                ? "Showing only bills & meter readings uploaded by your tenants (no bifurcated breakdown)."
+                : "Upload your electricity meter reading & photo to send your monthly bill to the landlord."}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-            >
-              <Printer className="h-4 w-4" /> Print / PDF
-            </button>
-
-            {isLandlord && leases.length > 0 ? (
-              <form onSubmit={handleOpenCycle} className="flex flex-wrap items-center gap-2">
-              <input
-                type="month"
-                value={newPeriod}
-                onChange={(e) => setNewPeriod(e.target.value)}
-                className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm"
-              />
-              <input
-                type="date"
-                value={newDueDate}
-                onChange={(e) => setNewDueDate(e.target.value)}
-                className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm"
-              />
-              <button
-                type="submit"
-                className="inline-flex items-center gap-1 rounded-xl bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-700 cursor-pointer"
-              >
-                <Plus className="h-4 w-4" /> Open Cycle
-              </button>
-              </form>
-            ) : null}
-          </div>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer w-fit"
+          >
+            <Printer className="h-4 w-4" /> Print / PDF
+          </button>
         </div>
 
         {feedback ? (
@@ -205,21 +148,26 @@ export default function BillingPage() {
           </div>
         ) : null}
 
-        {billingCycles.length === 0 ? (
+        {visibleCycles.length === 0 ? (
           <EmptyState
             icon={<FileText className="h-6 w-6" />}
-            title="No billing cycles yet"
-            description="Open a monthly billing cycle to start tracking rent and utility charges."
+            title={isLandlord ? "No tenant-uploaded bills yet" : "No billing cycles yet"}
+            description={
+              isLandlord
+                ? "Bills will appear here automatically once a tenant uploads their meter reading or bill proof."
+                : "Your monthly rent cycle will appear here."
+            }
           />
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Statement List & Breakdown */}
-            <div className="lg:col-span-2 space-y-4">
-              {billingCycles.map((cycle) => {
+            {/* Bills List */}
+            <div className={`${isLandlord ? "lg:col-span-3" : "lg:col-span-2"} space-y-4`}>
+              {visibleCycles.map((cycle) => {
                 const cycleCharges = charges.filter(
                   (c) => c.cycleId === cycle.id && c.status === "active"
                 );
                 const cycleMeters = meterReadings.filter((m) => m.cycleId === cycle.id);
+                const cyclePayments = payments.filter((p) => p.cycleId === cycle.id);
                 const cycleLease = leases.find((l) => l.id === cycle.leaseId);
                 const cycleUnit = cycleLease
                   ? units.find((u) => u.id === cycleLease.unitId)
@@ -232,10 +180,12 @@ export default function BillingPage() {
                   <div
                     key={cycle.id}
                     className={`rounded-2xl bg-white border p-5 shadow-sm transition ${
-                      cycle.id === activeCycleId ? "border-blue-400 ring-1 ring-blue-100" : "border-slate-200"
+                      cycle.id === activeCycleId && !isLandlord
+                        ? "border-blue-400 ring-1 ring-blue-100"
+                        : "border-slate-200"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                       <div>
                         <button
                           type="button"
@@ -256,44 +206,37 @@ export default function BillingPage() {
                       </div>
                     </div>
 
-                    <div className="mt-3 divide-y divide-slate-100">
-                      {cycleCharges.map((chg) => (
-                        <div key={chg.id} className="py-2.5 flex items-start justify-between gap-3">
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-600">
-                                {chg.category}
-                              </span>
-                              <span className="text-sm font-medium text-slate-900">
-                                {chg.description}
-                              </span>
+                    {/* For Landlord: NO bifurcated charge list — just total + tenant-uploaded meter & proof */}
+                    {!isLandlord ? (
+                      <div className="mt-3 divide-y divide-slate-100">
+                        {cycleCharges.map((chg) => (
+                          <div key={chg.id} className="py-2.5 flex items-start justify-between gap-3">
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-600">
+                                  {chg.category}
+                                </span>
+                                <span className="text-sm font-medium text-slate-900">
+                                  {chg.description}
+                                </span>
+                              </div>
+                              {chg.note ? (
+                                <div className="text-xs text-slate-500 mt-0.5">{chg.note}</div>
+                              ) : null}
                             </div>
-                            {chg.note ? (
-                              <div className="text-xs text-slate-500 mt-0.5">{chg.note}</div>
-                            ) : null}
-                            {chg.proofUrl ? (
-                              <a
-                                href={chg.proofUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-block text-xs font-semibold text-blue-600 hover:underline mt-0.5"
-                              >
-                                View attached proof
-                              </a>
-                            ) : null}
+                            <div className="text-sm font-semibold text-slate-900 tabular-nums shrink-0">
+                              {formatINR(chg.amount)}
+                            </div>
                           </div>
-                          <div className="text-sm font-semibold text-slate-900 tabular-nums shrink-0">
-                            {formatINR(chg.amount)}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    ) : null}
 
                     {cycleMeters.length > 0 ? (
                       <div className="mt-3 rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-700">
                         <div className="font-semibold flex items-center gap-1.5 text-[#0F2942] mb-1">
                           <Zap className="h-3.5 w-3.5 text-amber-600" />
-                          Meter Reading Evidence
+                          Tenant Meter Reading
                         </div>
                         {cycleMeters.map((m) => (
                           <div key={m.id} className="space-y-1">
@@ -318,8 +261,35 @@ export default function BillingPage() {
                       </div>
                     ) : null}
 
-                    {/* Co-Tenant / Roommate Split Breakdown */}
-                    {(() => {
+                    {cyclePayments.length > 0 ? (
+                      <div className="mt-3 rounded-xl bg-teal-50/70 border border-teal-200 p-3 text-xs text-teal-900 space-y-1">
+                        <div className="font-semibold">Uploaded Payment / Bill Proof</div>
+                        {cyclePayments.map((p) => (
+                          <div key={p.id} className="flex flex-wrap items-center justify-between gap-2">
+                            <span>
+                              {formatINR(p.amount)} via {p.method.toUpperCase()}
+                              {p.reference ? ` · Ref: ${p.reference}` : ""}
+                            </span>
+                            <div className="flex items-center gap-2">
+                              {p.proofUrl ? (
+                                <a
+                                  href={p.proofUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="font-semibold text-blue-700 hover:underline"
+                                >
+                                  View uploaded bill/receipt
+                                </a>
+                              ) : null}
+                              <StatusBadge status={p.status} />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
+
+                    {/* Co-Tenant / Roommate Split Summary (for Tenant) */}
+                    {!isLandlord && (() => {
                       const lease = leases.find((l) => l.id === cycle.leaseId);
                       if (!lease?.coTenants || lease.coTenants.length === 0) return null;
                       const primaryPct = getPrimarySharePercent(lease.coTenants);
@@ -367,20 +337,19 @@ export default function BillingPage() {
               })}
             </div>
 
-            {/* Right Column: Landlord Calculators & Add Charge */}
-            {isLandlord ? (
+            {/* Tenant Column: Upload Meter Reading & Bill Photo */}
+            {!isLandlord ? (
               <div className="space-y-4">
-                {/* Electricity Meter Calculator */}
                 <form
                   onSubmit={handleSaveMeterToCycle}
                   className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-3"
                 >
                   <div className="flex items-center gap-2 font-bold text-[#0F2942]">
                     <Calculator className="h-4 w-4 text-blue-600" />
-                    <span>Electricity Meter Calculator</span>
+                    <span>Upload Meter Reading &amp; Bill</span>
                   </div>
                   <p className="text-xs text-slate-500">
-                    Formula: (current − previous) × rate + fixed charge
+                    Enter your meter reading and attach the meter photo to submit to your landlord.
                   </p>
 
                   <div className="grid grid-cols-2 gap-2">
@@ -442,8 +411,9 @@ export default function BillingPage() {
                   )}
 
                   <div>
-                    <label className="text-[11px] font-semibold text-slate-600">
-                      Meter Photo / Proof (JPG, PNG, PDF — max 5 MB)
+                    <label className="text-[11px] font-semibold text-slate-600 flex items-center gap-1">
+                      <Upload className="h-3.5 w-3.5" />
+                      Meter Photo / Bill (JPG, PNG, PDF — max 5 MB)
                     </label>
                     <input
                       type="file"
@@ -465,7 +435,7 @@ export default function BillingPage() {
                           setFeedback(`Meter photo attached: ${file.name}`);
                         }
                       }}
-                      className="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white"
+                      className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white"
                     />
                     {uploadingMeterProof ? (
                       <p className="text-[11px] text-blue-600 mt-1">Uploading meter photo...</p>
@@ -477,94 +447,9 @@ export default function BillingPage() {
                   <button
                     type="submit"
                     disabled={!liveMeterPreview || !activeCycle}
-                    className="w-full rounded-xl bg-blue-600 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
+                    className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
                   >
-                    Add Electricity to {activeCycle?.period ?? "Cycle"}
-                  </button>
-                </form>
-
-                {/* Add Extra Charge */}
-                <form
-                  onSubmit={handleAddCharge}
-                  className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-3"
-                >
-                  <div className="font-bold text-[#0F2942]">
-                    Add Extra Charge ({activeCycle?.period})
-                  </div>
-                  <select
-                    value={chargeCategory}
-                    onChange={(e) =>
-                      setChargeCategory(e.target.value as typeof chargeCategory)
-                    }
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
-                  >
-                    <option value="water">Water</option>
-                    <option value="maintenance">Maintenance</option>
-                    <option value="parking">Parking</option>
-                    <option value="gas">Gas</option>
-                    <option value="other">Other</option>
-                    <option value="rent">Rent</option>
-                  </select>
-                  <input
-                    required
-                    value={chargeDesc}
-                    onChange={(e) => setChargeDesc(e.target.value)}
-                    placeholder="Description (e.g. Borewell water share)"
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                  />
-                  <input
-                    required
-                    type="number"
-                    min="1"
-                    step="0.01"
-                    value={chargeRupees}
-                    onChange={(e) => setChargeRupees(e.target.value)}
-                    placeholder="Amount in ₹"
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                  />
-                  <input
-                    value={chargeNote}
-                    onChange={(e) => setChargeNote(e.target.value)}
-                    placeholder="Optional note or proof reference"
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                  />
-                  <div>
-                    <label className="text-[11px] font-semibold text-slate-600">
-                      Bill Proof (optional, JPG/PNG/PDF)
-                    </label>
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp,application/pdf"
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        setUploadingChargeProof(true);
-                        setErrMsg(null);
-                        const fd = new FormData();
-                        fd.append("file", file);
-                        const res = await fetch("/api/upload", { method: "POST", body: fd });
-                        const json = await res.json();
-                        setUploadingChargeProof(false);
-                        if (!res.ok) {
-                          setErrMsg(json.error ?? "Upload failed");
-                        } else {
-                          setChargeProofUrl(json.filePath);
-                          setFeedback(`Attached proof: ${file.name}`);
-                        }
-                      }}
-                      className="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white"
-                    />
-                    {uploadingChargeProof ? (
-                      <p className="text-[11px] text-blue-600 mt-1">Uploading proof...</p>
-                    ) : chargeProofUrl ? (
-                      <p className="text-[11px] text-teal-700 mt-1">Attached: {chargeProofUrl}</p>
-                    ) : null}
-                  </div>
-                  <button
-                    type="submit"
-                    className="w-full rounded-xl bg-[#0F2942] py-2 text-sm font-semibold text-white hover:bg-slate-800 cursor-pointer"
-                  >
-                    Add Charge
+                    Submit Meter &amp; Bill to Landlord
                   </button>
                 </form>
               </div>

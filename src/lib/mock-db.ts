@@ -367,6 +367,7 @@ function createSeedStore(): MockStore {
       rate: toPaise(8),
       fixedCharge: toPaise(180),
       billAmount: toPaise(1420),
+      submittedByRole: "tenant",
       recordedAt: "2026-12-01T08:30:00Z",
     },
     {
@@ -379,6 +380,7 @@ function createSeedStore(): MockStore {
       rate: toPaise(8),
       fixedCharge: toPaise(200),
       billAmount: toPaise(1640),
+      submittedByRole: "tenant",
       recordedAt: "2027-01-01T07:45:00Z",
     },
   ];

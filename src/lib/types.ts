@@ -87,6 +87,7 @@ export interface BillingCycle {
   total: number; // integer paise
   dueDate: string;
   status: CycleStatus;
+  submittedByRole?: Role;
   createdAt: string;
 }
 
@@ -113,6 +114,7 @@ export interface MeterReading {
   fixedCharge: number; // integer paise
   billAmount: number; // integer paise
   proofUrl?: string;
+  submittedByRole?: Role;
   recordedAt: string;
 }
 
