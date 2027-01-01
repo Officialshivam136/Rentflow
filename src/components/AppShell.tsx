@@ -43,7 +43,7 @@ export function AppShell({
       ]
     : [
         { href: "/dashboard", label: "Home", icon: Home },
-        { href: "/properties", label: "Lease & Split", icon: Building2 },
+        { href: "/properties", label: "My Unit", icon: Building2 },
         { href: "/billing", label: "Statement", icon: FileText },
         { href: "/payments", label: "Payments", icon: CreditCard },
         { href: "/operations", label: "Maintenance", icon: Wrench },
