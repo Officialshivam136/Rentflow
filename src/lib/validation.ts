@@ -101,3 +101,10 @@ export const createDocumentSchema = z.object({
   filePath: z.string().min(1),
   visibility: z.enum(["shared", "private"]).default("shared"),
 });
+
+export const mergeCoTenantSchema = z.object({
+  name: z.string().trim().min(2, "Roommate name is required").max(80),
+  phone: z.string().trim().max(25).optional(),
+  sharePercent: z.number().int().min(1).max(99).default(50),
+  splitElectricity: z.boolean().default(true),
+});

@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { PwaRegister } from "@/components/PwaRegister";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -12,10 +13,22 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#0F2942",
+};
+
 export const metadata: Metadata = {
   title: "RentFlow — Rental Operations & Transparent Billing",
   description:
     "Manage rent, electricity meter readings, payments, documents, and maintenance requests in one place.",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "RentFlow",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -26,6 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col bg-slate-50 text-slate-900">
         {children}
+        <PwaRegister />
       </body>
     </html>
   );

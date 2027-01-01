@@ -52,10 +52,19 @@ export interface Unit {
   createdAt: string;
 }
 
+export interface CoTenant {
+  id: string;
+  name: string;
+  phone?: string;
+  sharePercent: number; // e.g., 50 for 50/50 split
+  splitElectricity: boolean;
+}
+
 export interface Lease {
   id: string;
   unitId: string;
   tenantId: string | null;
+  coTenants?: CoTenant[];
   inviteContact?: string;
   inviteToken?: string;
   rentAmount: number; // integer paise

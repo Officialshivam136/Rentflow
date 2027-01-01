@@ -1,12 +1,17 @@
 "use client";
 
 import React, { useState } from "react";
-import { Building2, Link2, Plus, UserPlus } from "lucide-react";
+import { Building2, Link2, Plus, Trash2, UserPlus, Users } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { EmptyState } from "@/components/EmptyState";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useDashboardData } from "@/hooks/useDashboardData";
-import { formatINR, toPaise } from "@/lib/money";
+import {
+  formatINR,
+  getPrimarySharePercent,
+  splitAmountByShare,
+  toPaise,
+} from "@/lib/money";
 
 export default function PropertiesPage() {
   const { data, loading, error, refresh } = useDashboardData();
@@ -28,6 +33,10 @@ export default function PropertiesPage() {
   const [startDate, setStartDate] = useState("2027-01-01");
   const [endDate, setEndDate] = useState("2027-12-31");
   const [noticeDays, setNoticeDays] = useState("30");
+  const [coName, setCoName] = useState("");
+  const [coPhone, setCoPhone] = useState("");
+  const [coShare, setCoShare] = useState("50");
+  const [coSplitElec, setCoSplitElec] = useState(true);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   if (loading) {
@@ -112,6 +121,42 @@ export default function PropertiesPage() {
     }
   }
 
+  async function handleMergeCoTenant(e: React.FormEvent, leaseId: string) {
+    e.preventDefault();
+    setFeedback(null);
+    const res = await fetch(`/api/leases/${leaseId}/co-tenants`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: coName,
+        phone: coPhone || undefined,
+        sharePercent: Number(coShare) || 50,
+        splitElectricity: coSplitElec,
+      }),
+    });
+    const json = await res.json();
+    if (res.ok) {
+      setCoName("");
+      setCoPhone("");
+      setFeedback(`Merged ${json.coTenant.name} (${json.coTenant.sharePercent}% share) onto lease.`);
+      await refresh();
+    } else {
+      setFeedback(json.error ?? "Failed to merge roommate");
+    }
+  }
+
+  async function handleRemoveCoTenant(leaseId: string, coTenantId: string) {
+    if (!window.confirm("Remove this roommate split from the lease?")) return;
+    const res = await fetch(
+      `/api/leases/${leaseId}/co-tenants?coTenantId=${encodeURIComponent(coTenantId)}`,
+      { method: "DELETE" }
+    );
+    if (res.ok) {
+      setFeedback("Removed roommate split.");
+      await refresh();
+    }
+  }
+
   return (
     <AppShell profile={profile} unreadNotifications={summary.unreadNotificationsCount}>
       <div className="space-y-6">
@@ -182,6 +227,130 @@ export default function PropertiesPage() {
             })}
           </div>
         )}
+
+        {/* Roommate Merge & Split Share (Available for Tenant & Landlord) */}
+        {leases.length > 0 ? (
+          <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm">
+            <div className="flex items-center gap-2 font-bold text-[#0F2942] mb-1">
+              <Users className="h-5 w-5 text-teal-600" />
+              <span>Roommate Merge &amp; Split Share (Rent + Electricity)</span>
+            </div>
+            <p className="text-xs text-slate-600 mb-4">
+              Split one room/unit between roommates (e.g. 50% / 50%: ₹3,000 + ₹3,000 = ₹6,000 total) and optionally split electricity bills too.
+            </p>
+
+            {leases.map((lease) => {
+              const primaryPct = getPrimarySharePercent(lease.coTenants);
+              const primaryRent = splitAmountByShare(lease.rentAmount, primaryPct);
+              return (
+                <div key={lease.id} className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 flex items-center justify-between text-sm">
+                      <div>
+                        <span className="font-semibold text-slate-900">Primary Tenant</span>
+                        <span className="ml-2 text-xs text-slate-500">({primaryPct}% share)</span>
+                      </div>
+                      <span className="font-bold text-[#0F2942] tabular-nums">
+                        {formatINR(primaryRent)} / mo
+                      </span>
+                    </div>
+
+                    {(lease.coTenants ?? []).map((ct) => (
+                      <div
+                        key={ct.id}
+                        className="rounded-xl bg-teal-50 border border-teal-200 p-3 flex items-center justify-between text-sm"
+                      >
+                        <div>
+                          <div className="font-semibold text-teal-900">
+                            {ct.name}{" "}
+                            <span className="text-xs font-normal text-teal-700">
+                              ({ct.sharePercent}% share · {ct.splitElectricity ? "Rent + Electricity" : "Rent only"})
+                            </span>
+                          </div>
+                          {ct.phone ? (
+                            <div className="text-xs text-teal-700">{ct.phone}</div>
+                          ) : null}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-teal-900 tabular-nums">
+                            {formatINR(splitAmountByShare(lease.rentAmount, ct.sharePercent))} / mo
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveCoTenant(lease.id, ct.id)}
+                            className="rounded-lg p-1 text-red-600 hover:bg-red-100 cursor-pointer"
+                            title="Remove roommate"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+
+                    <div className="pt-1 text-xs font-semibold text-slate-600 flex justify-between px-1">
+                      <span>Combined Unit Rent</span>
+                      <span className="tabular-nums">{formatINR(lease.rentAmount)} / mo</span>
+                    </div>
+                  </div>
+
+                  <form
+                    onSubmit={(e) => handleMergeCoTenant(e, lease.id)}
+                    className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3"
+                  >
+                    <div className="text-sm font-bold text-[#0F2942]">
+                      Merge a Roommate / Co-Tenant
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <input
+                        required
+                        value={coName}
+                        onChange={(e) => setCoName(e.target.value)}
+                        placeholder="Roommate name"
+                        className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                      />
+                      <input
+                        value={coPhone}
+                        onChange={(e) => setCoPhone(e.target.value)}
+                        placeholder="Phone (optional)"
+                        className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 items-center">
+                      <div>
+                        <label className="text-[11px] font-semibold text-slate-600">
+                          Split Share (%)
+                        </label>
+                        <input
+                          type="number"
+                          min="1"
+                          max="99"
+                          value={coShare}
+                          onChange={(e) => setCoShare(e.target.value)}
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                        />
+                      </div>
+                      <label className="flex items-center gap-2 text-xs font-medium text-slate-700 pt-4 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={coSplitElec}
+                          onChange={(e) => setCoSplitElec(e.target.checked)}
+                          className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                        />
+                        Split electricity too
+                      </label>
+                    </div>
+                    <button
+                      type="submit"
+                      className="w-full rounded-xl bg-teal-600 py-2 text-sm font-semibold text-white hover:bg-teal-700 cursor-pointer"
+                    >
+                      Merge &amp; Split Bill
+                    </button>
+                  </form>
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
 
         {/* Landlord Setup Forms */}
         {isLandlord ? (

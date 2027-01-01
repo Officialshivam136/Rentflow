@@ -23,6 +23,21 @@ export function formatINR(paise: number): string {
   }).format(rupees);
 }
 
+export function splitAmountByShare(totalPaise: number, sharePercent: number): number {
+  if (sharePercent <= 0 || sharePercent > 100) {
+    throw new Error("Share percent must be between 1 and 100");
+  }
+  return Math.round((totalPaise * sharePercent) / 100);
+}
+
+export function getPrimarySharePercent(
+  coTenants?: Array<{ sharePercent: number }>
+): number {
+  if (!coTenants || coTenants.length === 0) return 100;
+  const coTotal = coTenants.reduce((sum, ct) => sum + ct.sharePercent, 0);
+  return Math.max(0, 100 - coTotal);
+}
+
 export interface ElectricityCalculation {
   previous: number;
   current: number;

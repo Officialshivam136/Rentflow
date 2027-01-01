@@ -1,12 +1,18 @@
 "use client";
 
 import React, { useState } from "react";
-import { Calculator, FileText, Plus, Zap } from "lucide-react";
+import { Calculator, FileText, Plus, Printer, Zap } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { EmptyState } from "@/components/EmptyState";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useDashboardData } from "@/hooks/useDashboardData";
-import { calculateElectricityBill, formatINR, toPaise } from "@/lib/money";
+import {
+  calculateElectricityBill,
+  formatINR,
+  getPrimarySharePercent,
+  splitAmountByShare,
+  toPaise,
+} from "@/lib/money";
 
 export default function BillingPage() {
   const { data, loading, error, refresh } = useDashboardData();
@@ -21,12 +27,16 @@ export default function BillingPage() {
   const [chargeDesc, setChargeDesc] = useState("");
   const [chargeRupees, setChargeRupees] = useState("");
   const [chargeNote, setChargeNote] = useState("");
+  const [chargeProofUrl, setChargeProofUrl] = useState("");
+  const [uploadingChargeProof, setUploadingChargeProof] = useState(false);
 
   // Meter calculator state
   const [prevReading, setPrevReading] = useState("4455");
   const [currReading, setCurrReading] = useState("4615");
   const [rateRupees, setRateRupees] = useState("8");
   const [fixedRupees, setFixedRupees] = useState("200");
+  const [meterProofUrl, setMeterProofUrl] = useState("");
+  const [uploadingMeterProof, setUploadingMeterProof] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
 
@@ -89,6 +99,7 @@ export default function BillingPage() {
         category: chargeCategory,
         description: chargeDesc,
         amount: toPaise(Number(chargeRupees) || 0),
+        proofUrl: chargeProofUrl || undefined,
         note: chargeNote || undefined,
       }),
     });
@@ -100,6 +111,7 @@ export default function BillingPage() {
     setChargeDesc("");
     setChargeRupees("");
     setChargeNote("");
+    setChargeProofUrl("");
     setFeedback("Extra charge added to statement.");
     await refresh();
   }
@@ -120,6 +132,7 @@ export default function BillingPage() {
         current: Number(currReading),
         rate: toPaise(Number(rateRupees) || 0),
         fixedCharge: toPaise(Number(fixedRupees) || 0),
+        proofUrl: meterProofUrl || undefined,
         saveToCycle: true,
       }),
     });
@@ -128,6 +141,7 @@ export default function BillingPage() {
       setErrMsg(json.error ?? "Failed to save meter reading");
       return;
     }
+    setMeterProofUrl("");
     setFeedback(`Electricity bill (${formatINR(json.calculation.billAmountPaise)}) added to ${activeCycle.period}`);
     await refresh();
   }
@@ -145,8 +159,17 @@ export default function BillingPage() {
             </p>
           </div>
 
-          {isLandlord && leases.length > 0 ? (
-            <form onSubmit={handleOpenCycle} className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              <Printer className="h-4 w-4" /> Print / PDF
+            </button>
+
+            {isLandlord && leases.length > 0 ? (
+              <form onSubmit={handleOpenCycle} className="flex flex-wrap items-center gap-2">
               <input
                 type="month"
                 value={newPeriod}
@@ -165,8 +188,9 @@ export default function BillingPage() {
               >
                 <Plus className="h-4 w-4" /> Open Cycle
               </button>
-            </form>
-          ) : null}
+              </form>
+            ) : null}
+          </div>
         </div>
 
         {feedback ? (
@@ -237,6 +261,16 @@ export default function BillingPage() {
                             {chg.note ? (
                               <div className="text-xs text-slate-500 mt-0.5">{chg.note}</div>
                             ) : null}
+                            {chg.proofUrl ? (
+                              <a
+                                href={chg.proofUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-block text-xs font-semibold text-blue-600 hover:underline mt-0.5"
+                              >
+                                View attached proof
+                              </a>
+                            ) : null}
                           </div>
                           <div className="text-sm font-semibold text-slate-900 tabular-nums shrink-0">
                             {formatINR(chg.amount)}
@@ -252,15 +286,72 @@ export default function BillingPage() {
                           Meter Reading Evidence
                         </div>
                         {cycleMeters.map((m) => (
-                          <div key={m.id}>
-                            Previous: <strong>{m.previous}</strong> → Current:{" "}
-                            <strong>{m.current}</strong> = <strong>{m.units} units</strong> ×{" "}
-                            {formatINR(m.rate)} + {formatINR(m.fixedCharge)} fixed ={" "}
-                            <strong>{formatINR(m.billAmount)}</strong>
+                          <div key={m.id} className="space-y-1">
+                            <div>
+                              Previous: <strong>{m.previous}</strong> → Current:{" "}
+                              <strong>{m.current}</strong> = <strong>{m.units} units</strong> ×{" "}
+                              {formatINR(m.rate)} + {formatINR(m.fixedCharge)} fixed ={" "}
+                              <strong>{formatINR(m.billAmount)}</strong>
+                            </div>
+                            {m.proofUrl ? (
+                              <a
+                                href={m.proofUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-block font-semibold text-blue-600 hover:underline"
+                              >
+                                View meter photo / proof
+                              </a>
+                            ) : null}
                           </div>
                         ))}
                       </div>
                     ) : null}
+
+                    {/* Co-Tenant / Roommate Split Breakdown */}
+                    {(() => {
+                      const lease = leases.find((l) => l.id === cycle.leaseId);
+                      if (!lease?.coTenants || lease.coTenants.length === 0) return null;
+                      const primaryPct = getPrimarySharePercent(lease.coTenants);
+                      const elecTotal = cycleCharges
+                        .filter((c) => c.category === "electricity")
+                        .reduce((s, c) => s + c.amount, 0);
+                      const nonElecTotal = cycle.total - elecTotal;
+
+                      return (
+                        <div className="mt-3 rounded-xl bg-teal-50 border border-teal-200 p-3 text-xs text-teal-900 space-y-1.5">
+                          <div className="font-bold">Roommate Split Summary</div>
+                          <div className="flex justify-between">
+                            <span>Primary Tenant ({primaryPct}%)</span>
+                            <span className="font-semibold tabular-nums">
+                              {formatINR(
+                                splitAmountByShare(nonElecTotal, primaryPct) +
+                                  (lease.coTenants.some((ct) => ct.splitElectricity)
+                                    ? splitAmountByShare(elecTotal, primaryPct)
+                                    : elecTotal)
+                              )}
+                            </span>
+                          </div>
+                          {lease.coTenants.map((ct) => {
+                            const rentPart = splitAmountByShare(nonElecTotal, ct.sharePercent);
+                            const elecPart = ct.splitElectricity
+                              ? splitAmountByShare(elecTotal, ct.sharePercent)
+                              : 0;
+                            return (
+                              <div key={ct.id} className="flex justify-between">
+                                <span>
+                                  {ct.name} ({ct.sharePercent}%{" "}
+                                  {ct.splitElectricity ? "Rent + Elec" : "Rent only"})
+                                </span>
+                                <span className="font-semibold tabular-nums">
+                                  {formatINR(rentPart + elecPart)}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    })()}
                   </div>
                 );
               })}
@@ -340,6 +431,39 @@ export default function BillingPage() {
                     </div>
                   )}
 
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-600">
+                      Meter Photo / Proof (JPG, PNG, PDF — max 5 MB)
+                    </label>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,application/pdf"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        setUploadingMeterProof(true);
+                        setErrMsg(null);
+                        const fd = new FormData();
+                        fd.append("file", file);
+                        const res = await fetch("/api/upload", { method: "POST", body: fd });
+                        const json = await res.json();
+                        setUploadingMeterProof(false);
+                        if (!res.ok) {
+                          setErrMsg(json.error ?? "Meter photo upload failed");
+                        } else {
+                          setMeterProofUrl(json.filePath);
+                          setFeedback(`Meter photo attached: ${file.name}`);
+                        }
+                      }}
+                      className="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white"
+                    />
+                    {uploadingMeterProof ? (
+                      <p className="text-[11px] text-blue-600 mt-1">Uploading meter photo...</p>
+                    ) : meterProofUrl ? (
+                      <p className="text-[11px] text-teal-700 mt-1">Attached: {meterProofUrl}</p>
+                    ) : null}
+                  </div>
+
                   <button
                     type="submit"
                     disabled={!liveMeterPreview || !activeCycle}
@@ -394,6 +518,38 @@ export default function BillingPage() {
                     placeholder="Optional note or proof reference"
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                   />
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-600">
+                      Bill Proof (optional, JPG/PNG/PDF)
+                    </label>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,application/pdf"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        setUploadingChargeProof(true);
+                        setErrMsg(null);
+                        const fd = new FormData();
+                        fd.append("file", file);
+                        const res = await fetch("/api/upload", { method: "POST", body: fd });
+                        const json = await res.json();
+                        setUploadingChargeProof(false);
+                        if (!res.ok) {
+                          setErrMsg(json.error ?? "Upload failed");
+                        } else {
+                          setChargeProofUrl(json.filePath);
+                          setFeedback(`Attached proof: ${file.name}`);
+                        }
+                      }}
+                      className="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white"
+                    />
+                    {uploadingChargeProof ? (
+                      <p className="text-[11px] text-blue-600 mt-1">Uploading proof...</p>
+                    ) : chargeProofUrl ? (
+                      <p className="text-[11px] text-teal-700 mt-1">Attached: {chargeProofUrl}</p>
+                    ) : null}
+                  </div>
                   <button
                     type="submit"
                     className="w-full rounded-xl bg-[#0F2942] py-2 text-sm font-semibold text-white hover:bg-slate-800 cursor-pointer"

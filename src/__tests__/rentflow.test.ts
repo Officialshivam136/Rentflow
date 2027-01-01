@@ -1,5 +1,11 @@
 import { describe, expect, it, beforeEach } from "vitest";
-import { calculateElectricityBill, formatINR, toPaise } from "@/lib/money";
+import {
+  calculateElectricityBill,
+  formatINR,
+  getPrimarySharePercent,
+  splitAmountByShare,
+  toPaise,
+} from "@/lib/money";
 import { canAccessLease, recalculateCycleTotals, resetMockStore } from "@/lib/mock-db";
 import { createPaymentSchema, meterCalculateSchema } from "@/lib/validation";
 
@@ -96,5 +102,17 @@ describe("Permissions & Ledger Transitions", () => {
 
     const updated = recalculateCycleTotals(store, cycleJan.id);
     expect(updated?.status).toBe("paid");
+  });
+
+  it("splits room rent and electricity 50/50 when two roommates merge", () => {
+    const totalRentPaise = toPaise(6000);
+    const totalElecPaise = toPaise(1640);
+    const coTenants = [{ sharePercent: 50 }];
+
+    const primaryPct = getPrimarySharePercent(coTenants);
+    expect(primaryPct).toBe(50);
+    expect(splitAmountByShare(totalRentPaise, primaryPct)).toBe(toPaise(3000));
+    expect(splitAmountByShare(totalRentPaise, 50)).toBe(toPaise(3000));
+    expect(splitAmountByShare(totalElecPaise, 50)).toBe(toPaise(820));
   });
 });

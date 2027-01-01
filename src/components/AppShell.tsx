@@ -41,9 +41,10 @@ export function AppShell({
       ]
     : [
         { href: "/dashboard", label: "Home", icon: Home },
+        { href: "/properties", label: "Lease & Split", icon: Building2 },
         { href: "/billing", label: "Statement", icon: FileText },
         { href: "/payments", label: "Payments", icon: CreditCard },
-        { href: "/operations", label: "Requests & Docs", icon: Wrench },
+        { href: "/operations", label: "Ops & Docs", icon: Wrench },
       ];
 
   async function handleLogout() {
@@ -59,9 +60,11 @@ export function AppShell({
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-3">
             <Link href="/dashboard" className="flex items-center gap-2 font-bold tracking-tight text-lg">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-sm font-extrabold">
-                RF
-              </span>
+              <img
+                src="/logo-3d.png"
+                alt="RentFlow 3D Logo"
+                className="h-8 w-8 rounded-lg object-cover"
+              />
               <span>RentFlow</span>
             </Link>
             <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-medium capitalize text-teal-200">
@@ -124,9 +127,9 @@ export function AppShell({
       {/* Main Content */}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>
 
-      {/* Mobile Bottom Navigation */}
+      {/* Mobile Bottom Navigation (with iPhone safe-area bottom inset) */}
       <nav
-        className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white md:hidden"
+        className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
         aria-label="Mobile Navigation"
       >
         <div className="grid grid-flow-col auto-cols-fr">
