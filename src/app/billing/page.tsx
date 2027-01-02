@@ -209,6 +209,58 @@ export default function BillingPage() {
           </div>
         ) : null}
 
+        {/* LANDLORD: Monthly Summary Cards */}
+        {isLandlord ? (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-xs">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                Expected
+              </p>
+              <p className="mt-1 text-lg font-bold text-[#1B2432]">
+                {formatINR(
+                  visibleCycles.reduce((acc, c) => acc + c.total, 0)
+                )}
+              </p>
+            </div>
+            <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 shadow-xs">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700">
+                Collected
+              </p>
+              <p className="mt-1 text-lg font-bold text-emerald-800">
+                {formatINR(
+                  visibleCycles
+                    .filter((c) => c.status === "paid")
+                    .reduce((acc, c) => acc + c.total, 0)
+                )}
+              </p>
+            </div>
+            <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 shadow-xs">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-700">
+                Pending
+              </p>
+              <p className="mt-1 text-lg font-bold text-amber-800">
+                {formatINR(
+                  visibleCycles
+                    .filter((c) => c.status === "pending" || c.status === "draft")
+                    .reduce((acc, c) => acc + c.total, 0)
+                )}
+              </p>
+            </div>
+            <div className="rounded-2xl bg-rose-50 border border-rose-200 p-4 shadow-xs">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-rose-700">
+                Overdue
+              </p>
+              <p className="mt-1 text-lg font-bold text-rose-800">
+                {formatINR(
+                  visibleCycles
+                    .filter((c) => c.status === "overdue")
+                    .reduce((acc, c) => acc + c.total, 0)
+                )}
+              </p>
+            </div>
+          </div>
+        ) : null}
+
         {/* LANDLORD: Monthly Invoice Generator */}
         {isLandlord && selectedInvLease ? (
           <form
@@ -592,6 +644,7 @@ export default function BillingPage() {
                         </p>
                       </div>
                       <button
+                        id="notify-rent"
                         type="button"
                         onClick={async () => {
                           setFeedback(null);

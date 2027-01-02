@@ -105,7 +105,7 @@ export default function DashboardPage() {
       { label: "Payments", href: "/payments", icon: Wallet },
       { label: "Broadcast", href: "/operations", icon: Megaphone },
       { label: "New Property", href: "/properties", icon: Building2 },
-      { label: "Add Bill", href: "/billing", icon: Receipt },
+      { label: "Send Reminder", href: "/billing#notify-rent", icon: Bell },
       { label: "Create Invoice", href: "/billing", icon: FilePlus2 },
     ];
 

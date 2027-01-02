@@ -101,6 +101,39 @@ export default function LandlordPinPage() {
           </div>
         </div>
 
+        {mode !== "reset" ? (
+          <div className="mb-4 grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100 p-1">
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                setMode("verify");
+              }}
+              className={`rounded-xl py-2 text-xs font-semibold transition cursor-pointer ${
+                mode === "verify"
+                  ? "bg-[#1B2432] text-white shadow-xs"
+                  : "text-slate-600 hover:text-[#1B2432]"
+              }`}
+            >
+              Login
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                setMode("setup");
+              }}
+              className={`rounded-xl py-2 text-xs font-semibold transition cursor-pointer ${
+                mode === "setup"
+                  ? "bg-[#1B2432] text-white shadow-xs"
+                  : "text-slate-600 hover:text-[#1B2432]"
+              }`}
+            >
+              Register
+            </button>
+          </div>
+        ) : null}
+
         <form onSubmit={handleSubmit} className="space-y-3">
           {mode === "setup" ? (
             <>
@@ -144,7 +177,7 @@ export default function LandlordPinPage() {
           ) : null}
 
           <div className="relative">
-            <KeyRound className="h-4 w-4 text-[#6B7062] absolute left-3 top-2.5" />
+            <KeyRound className="h-4 w-4 text-[#6B7062] absolute left-3 top-3" />
             <input
               type="password"
               inputMode="numeric"
@@ -154,24 +187,27 @@ export default function LandlordPinPage() {
               value={pin}
               onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
               placeholder={mode === "verify" ? "Enter 4-digit PIN" : "Create 4-digit PIN"}
-              className="w-full rounded-xl border border-[#E6E8DE] pl-9 pr-3 py-2.5 text-center text-lg font-mono tracking-[0.6em]"
+              className="w-full rounded-xl border border-[#E6E8DE] pl-9 pr-3 py-2 text-sm font-mono tracking-[0.4em] placeholder:font-sans placeholder:text-sm placeholder:tracking-normal"
             />
           </div>
 
           {mode === "setup" || mode === "reset" ? (
-            <input
-              type="password"
-              inputMode="numeric"
-              maxLength={4}
-              pattern="\d{4}"
-              required
-              value={confirmPin}
-              onChange={(e) =>
-                setConfirmPin(e.target.value.replace(/\D/g, "").slice(0, 4))
-              }
-              placeholder="Confirm 4-digit PIN"
-              className="w-full rounded-xl border border-[#E6E8DE] px-3 py-2.5 text-center text-lg font-mono tracking-[0.6em]"
-            />
+            <div className="relative">
+              <KeyRound className="h-4 w-4 text-[#6B7062] absolute left-3 top-3" />
+              <input
+                type="password"
+                inputMode="numeric"
+                maxLength={4}
+                pattern="\d{4}"
+                required
+                value={confirmPin}
+                onChange={(e) =>
+                  setConfirmPin(e.target.value.replace(/\D/g, "").slice(0, 4))
+                }
+                placeholder="Confirm 4-digit PIN"
+                className="w-full rounded-xl border border-[#E6E8DE] pl-9 pr-3 py-2 text-sm font-mono tracking-[0.4em] placeholder:font-sans placeholder:text-sm placeholder:tracking-normal"
+              />
+            </div>
           ) : null}
 
           {error ? (

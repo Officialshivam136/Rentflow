@@ -262,27 +262,18 @@ export default function PaymentsPage() {
           <div>
             <h1 className="text-2xl font-bold text-[#1B2432]">Payment Ledger</h1>
             <p className="text-sm text-slate-600">
-              Record external UPI, bank transfer, or cash payments and share month-end invoices.
+              Receive monthly rents and bills here, track UPI/cash payments, and download receipts.
             </p>
           </div>
           {isLandlord ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                type="text"
-                value={upiId}
-                onChange={(e) => setUpiId(e.target.value)}
-                placeholder="Your UPI ID (e.g. name@okicici)"
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
-              />
-              <button
-                type="button"
-                onClick={handleSendReminder}
-                className="inline-flex items-center gap-2 rounded-full bg-[#1B2432] px-4 py-2 text-xs font-semibold text-white hover:bg-[#273346] cursor-pointer"
-              >
-                <BellRing className="h-4 w-4" />
-                Notify &amp; Send QR
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleSendReminder}
+              className="inline-flex items-center gap-2 rounded-full bg-[#1B2432] px-4 py-2 text-xs font-semibold text-white hover:bg-[#273346] cursor-pointer w-fit"
+            >
+              <BellRing className="h-4 w-4" />
+              Notify &amp; Send QR
+            </button>
           ) : null}
         </div>
 
@@ -573,7 +564,8 @@ export default function PaymentsPage() {
             )}
           </div>
 
-          {/* Record Payment Form */}
+          {/* Record Payment Form (Tenant only) */}
+          {!isLandlord ? (
           <form
             onSubmit={handleRecordPayment}
             className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-3 h-fit"
@@ -698,6 +690,7 @@ export default function PaymentsPage() {
               {isLandlord ? "Record & Verify Payment" : "Submit Payment Proof"}
             </button>
           </form>
+          ) : null}
         </div>
 
         {/* HRA-Compliant Rent Receipt Modal */}

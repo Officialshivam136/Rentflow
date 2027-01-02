@@ -20,6 +20,9 @@ export default function ProfilePage() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [uploadingQr, setUploadingQr] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [savingPin, setSavingPin] = useState(false);
+  const [newPin, setNewPin] = useState("");
+  const [confirmNewPin, setConfirmNewPin] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
 
@@ -266,6 +269,90 @@ export default function ProfilePage() {
           >
             <Save className="h-4 w-4" />
             {saving ? "Saving..." : "Save Profile"}
+          </button>
+        </form>
+
+        {/* Security (4-Digit PIN) */}
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setErrMsg(null);
+            setFeedback(null);
+            if (!/^\d{4}$/.test(newPin)) {
+              setErrMsg("Please enter a valid 4-digit PIN.");
+              return;
+            }
+            if (newPin !== confirmNewPin) {
+              setErrMsg("New PIN and Confirm PIN do not match.");
+              return;
+            }
+            setSavingPin(true);
+            const res = await fetch("/api/auth/pin", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                action: "reset",
+                role: profile.role,
+                phone: phone || profile.phone,
+                pin: newPin,
+              }),
+            });
+            const json = await res.json();
+            setSavingPin(false);
+            if (!res.ok) {
+              setErrMsg(json.error ?? "Failed to update PIN.");
+              return;
+            }
+            setNewPin("");
+            setConfirmNewPin("");
+            setFeedback("4-Digit PIN updated successfully.");
+          }}
+          className="rounded-3xl bg-white border border-slate-200 p-5 shadow-xs space-y-4"
+        >
+          <h2 className="text-sm font-bold text-[#1B2432] flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-emerald-600" />
+            Security (4-Digit PIN)
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                New 4-Digit PIN
+              </label>
+              <input
+                type="password"
+                inputMode="numeric"
+                maxLength={4}
+                required
+                value={newPin}
+                onChange={(e) => setNewPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                placeholder="Enter new 4-digit PIN"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono tracking-[0.4em] placeholder:font-sans placeholder:text-sm placeholder:tracking-normal"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Confirm 4-Digit PIN
+              </label>
+              <input
+                type="password"
+                inputMode="numeric"
+                maxLength={4}
+                required
+                value={confirmNewPin}
+                onChange={(e) =>
+                  setConfirmNewPin(e.target.value.replace(/\D/g, "").slice(0, 4))
+                }
+                placeholder="Confirm new 4-digit PIN"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono tracking-[0.4em] placeholder:font-sans placeholder:text-sm placeholder:tracking-normal"
+              />
+            </div>
+          </div>
+          <button
+            type="submit"
+            disabled={savingPin}
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1B2432] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#273346] disabled:opacity-50 cursor-pointer"
+          >
+            {savingPin ? "Updating..." : "Update 4-Digit PIN"}
           </button>
         </form>
       </div>

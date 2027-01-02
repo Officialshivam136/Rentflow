@@ -320,7 +320,7 @@ export default function PropertiesPage() {
                 <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-teal-600 text-white">
                   <UserPlus className="h-4 w-4" />
                 </span>
-                <span>Add New Tenant &amp; KYC</span>
+                <span>Add New Tenant</span>
               </div>
 
               <input
@@ -454,39 +454,6 @@ export default function PropertiesPage() {
                   onChange={(e) => setEndDate(e.target.value)}
                   className="rounded-xl border border-slate-300 px-2 py-2 text-xs"
                 />
-              </div>
-
-              <div>
-                <label className="text-[11px] font-semibold text-slate-600 flex items-center gap-1">
-                  <Upload className="h-3.5 w-3.5" /> KYC Upload (Aadhaar / PAN)
-                </label>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,application/pdf"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    setUploadingKyc(true);
-                    const fd = new FormData();
-                    fd.append("file", file);
-                    const res = await fetch("/api/upload", {
-                      method: "POST",
-                      body: fd,
-                    });
-                    const json = await res.json();
-                    setUploadingKyc(false);
-                    if (res.ok) {
-                      setKycDocUrl(json.filePath);
-                      setFeedback(`KYC attached: ${file.name}`);
-                    }
-                  }}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white"
-                />
-                {uploadingKyc ? (
-                  <p className="text-[11px] text-blue-600 mt-1">Uploading KYC...</p>
-                ) : kycDocUrl ? (
-                  <p className="text-[11px] text-teal-700 mt-1">Attached: {kycDocUrl}</p>
-                ) : null}
               </div>
 
               <button
