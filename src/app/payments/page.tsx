@@ -28,7 +28,11 @@ export default function PaymentsPage() {
   const [note, setNote] = useState("");
   const [proofUrl, setProofUrl] = useState("");
   const [uploadingProof, setUploadingProof] = useState(false);
+  const [uploadingQr, setUploadingQr] = useState(false);
+  const [savingQr, setSavingQr] = useState(false);
   const [upiId, setUpiId] = useState("landlord@okicici");
+  const [customQrUrl, setCustomQrUrl] = useState("");
+  const [bankAccountName, setBankAccountName] = useState("");
   const [qrVisible, setQrVisible] = useState(false);
   const [invoicePayment, setInvoicePayment] = useState<Payment | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -44,7 +48,57 @@ export default function PaymentsPage() {
   const { profile, billingCycles, payments, leases, units, properties, profiles, summary } =
     data;
   const isLandlord = profile.role === "landlord";
+  const landlordProfile = isLandlord
+    ? profile
+    : profiles.find((p) => p.role === "landlord");
   const selectedCycleId = cycleId || billingCycles[0]?.id || "";
+  const effectiveUpiId = isLandlord
+    ? upiId || profile.upiId || "landlord@okicici"
+    : landlordProfile?.upiId || "landlord@okicici";
+  const effectiveQrUrl = isLandlord
+    ? customQrUrl || profile.paymentQrUrl
+    : landlordProfile?.paymentQrUrl;
+
+  async function handleUploadBankQr(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingQr(true);
+    setErrMsg(null);
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await fetch("/api/upload", { method: "POST", body: formData });
+    const json = await res.json().catch(() => ({}));
+    setUploadingQr(false);
+    if (!res.ok) {
+      setErrMsg(json.error ?? "Failed to upload QR image");
+      return;
+    }
+    setCustomQrUrl(json.url);
+    setFeedback("QR image uploaded. Click Save Bank QR to apply for all tenants.");
+  }
+
+  async function handleSaveBankQr() {
+    setSavingQr(true);
+    setErrMsg(null);
+    setFeedback(null);
+    const res = await fetch("/api/landlord/payment-settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        paymentQrUrl: effectiveQrUrl || "",
+        upiId: effectiveUpiId,
+        bankAccountName: bankAccountName || profile.bankAccountName || profile.name,
+      }),
+    });
+    const json = await res.json().catch(() => ({}));
+    setSavingQr(false);
+    if (!res.ok) {
+      setErrMsg(json.error ?? "Failed to save bank QR settings");
+      return;
+    }
+    setFeedback("Bank Account QR saved! Tenants can now scan and pay directly.");
+    await refresh();
+  }
 
   async function handleRecordPayment(e: React.FormEvent) {
     e.preventDefault();
@@ -264,11 +318,82 @@ export default function PaymentsPage() {
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-2 shadow-xs shrink-0">
               <img
-                src={qrImageUrl}
+                src={effectiveQrUrl || qrImageUrl}
                 alt="UPI Payment QR Code"
                 className="h-36 w-36 rounded-xl object-contain"
               />
             </div>
+          </div>
+        ) : null}
+
+        {isLandlord ? (
+          <div className="rounded-3xl bg-white border border-slate-200 p-5 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <h2 className="text-base font-bold text-[#0F2942]">Bank Account / UPI QR Code</h2>
+                <p className="text-xs text-slate-600">
+                  Upload your bank or UPI QR code. Tenants will see this QR when paying rent, and invoices are auto-generated upon payment.
+                </p>
+              </div>
+              {effectiveQrUrl ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-700">
+                  <CheckCircle2 className="h-3.5 w-3.5" /> QR Active
+                </span>
+              ) : null}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Account Holder / Bank Name
+                </label>
+                <input
+                  type="text"
+                  value={bankAccountName || profile.bankAccountName || ""}
+                  onChange={(e) => setBankAccountName(e.target.value)}
+                  placeholder={profile.name}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Upload Bank / UPI QR Image
+                </label>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleUploadBankQr}
+                  disabled={uploadingQr}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs file:mr-2 file:rounded-lg file:border-0 file:bg-[#004349] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-white"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleSaveBankQr}
+                  disabled={savingQr || uploadingQr}
+                  className="w-full sm:w-auto rounded-full bg-[#004349] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0D5C63] disabled:opacity-50 cursor-pointer"
+                >
+                  {uploadingQr ? "Uploading..." : savingQr ? "Saving..." : "Save Bank QR"}
+                </button>
+              </div>
+            </div>
+
+            {effectiveQrUrl ? (
+              <div className="flex items-center gap-4 pt-1">
+                <img
+                  src={effectiveQrUrl}
+                  alt="Uploaded Bank QR"
+                  className="h-24 w-24 rounded-xl border border-slate-200 object-contain bg-white p-1"
+                />
+                <div className="text-xs text-slate-600 space-y-1">
+                  <p className="font-semibold text-[#0F2942]">
+                    {bankAccountName || profile.bankAccountName || profile.name}
+                  </p>
+                  <p>UPI: <span className="font-mono">{effectiveUpiId}</span></p>
+                </div>
+              </div>
+            ) : null}
           </div>
         ) : null}
 

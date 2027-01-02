@@ -33,6 +33,9 @@ export interface Profile {
   password?: string;
   pan?: string;
   avatarUrl?: string;
+  paymentQrUrl?: string;
+  upiId?: string;
+  bankAccountName?: string;
   createdAt: string;
 }
 

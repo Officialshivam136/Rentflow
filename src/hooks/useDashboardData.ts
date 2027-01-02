@@ -31,7 +31,7 @@ export interface DashboardPayload {
   properties: Property[];
   units: Unit[];
   leases: Lease[];
-  profiles: Array<{ id: string; name: string; role: string; phone: string; pan?: string }>;
+  profiles: Array<{ id: string; name: string; role: string; phone: string; pan?: string; paymentQrUrl?: string; upiId?: string; bankAccountName?: string }>;
   billingCycles: BillingCycle[];
   charges: Charge[];
   meterReadings: MeterReading[];
