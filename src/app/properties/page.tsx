@@ -93,7 +93,7 @@ export default function PropertiesPage() {
       setTenantPhone("");
       setKycDocUrl("");
       setFeedback(
-        `Tenant ${tenantName} added with KYC! Invite Code: ${leaseJson.inviteCode}`
+        `Tenant ${tenantName} invited! Invite Code: ${leaseJson.inviteCode}`
       );
       await refresh();
     } else {
@@ -126,7 +126,7 @@ export default function PropertiesPage() {
       if (picked) {
         if (picked.name?.[0]) setTenantName(picked.name[0]);
         if (picked.tel?.[0]) setTenantPhone(picked.tel[0].replace(/\s+/g, ""));
-        setFeedback("Contact selected! Complete KYC & click Add Tenant to generate invite.");
+        setFeedback("Contact selected! Tap Add Tenant to send invite.");
       }
     } catch {
       setFeedback("Could not open contacts. Please enter name & mobile manually.");
@@ -154,11 +154,11 @@ export default function PropertiesPage() {
         <FadeIn>
           <div>
             <h1 className="text-2xl font-bold text-[#1B2432] tracking-tight">
-              {isLandlord ? "Tenants & KYC Onboarding" : "My Rental Unit"}
+              {isLandlord ? "Tenants & Quick Invite" : "My Rental Unit"}
             </h1>
             <p className="text-sm text-slate-600">
               {isLandlord
-                ? "Add a new tenant with KYC verification and share their invite code."
+                ? "Pick from contacts or enter mobile number to invite a tenant. No KYC required."
                 : "Your assigned property and monthly rent details."}
             </p>
           </div>
