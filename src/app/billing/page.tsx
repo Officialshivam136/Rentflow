@@ -29,6 +29,7 @@ export default function BillingPage() {
   const [fixedRupees, setFixedRupees] = useState("200");
   const [meterProofUrl, setMeterProofUrl] = useState("");
   const [uploadingMeterProof, setUploadingMeterProof] = useState(false);
+  const [billMonth, setBillMonth] = useState("2027-01");
   const [tenantRoomRentRupees, setTenantRoomRentRupees] = useState("4100");
   const [payingBill, setPayingBill] = useState(false);
   const [autoReceipt, setAutoReceipt] = useState<{
@@ -594,7 +595,18 @@ export default function BillingPage() {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                           <label className="block text-xs font-semibold text-slate-700 mb-1">
-                            Assigned Room Rent (₹)
+                            Select Month
+                          </label>
+                          <input
+                            type="month"
+                            value={billMonth}
+                            onChange={(e) => setBillMonth(e.target.value)}
+                            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            Monthly Room Rent (₹)
                           </label>
                           <input
                             type="number"
@@ -605,13 +617,52 @@ export default function BillingPage() {
                         </div>
                         <div>
                           <label className="block text-xs font-semibold text-slate-700 mb-1">
-                            Electricity Total (₹)
+                            Previous Electricity Units
                           </label>
                           <input
-                            type="text"
-                            readOnly
-                            value={Math.round((liveMeterPreview?.billAmountPaise ?? 0) / 100)}
-                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold"
+                            type="number"
+                            value={prevReading}
+                            onChange={(e) => setPrevReading(e.target.value)}
+                            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            Current Electricity Units
+                          </label>
+                          <input
+                            type="number"
+                            value={currReading}
+                            onChange={(e) => setCurrReading(e.target.value)}
+                            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                          />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            Upload Electricity Bill Photo
+                          </label>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            capture="environment"
+                            disabled={uploadingMeterProof}
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              setUploadingMeterProof(true);
+                              const fd = new FormData();
+                              fd.append("file", file);
+                              const r = await fetch("/api/upload", { method: "POST", body: fd });
+                              const j = await r.json().catch(() => ({}));
+                              setUploadingMeterProof(false);
+                              if (r.ok && j.url) {
+                                setMeterProofUrl(j.url);
+                                setFeedback("Electricity bill photo uploaded!");
+                              } else {
+                                setErrMsg(j.error ?? "Photo upload failed");
+                              }
+                            }}
+                            className="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs file:mr-2 file:rounded-lg file:border-0 file:bg-[#1B2432] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-white"
                           />
                         </div>
                       </div>
@@ -660,12 +711,18 @@ export default function BillingPage() {
                               electricityRupees: elecRupees,
                               paidAt: new Date().toISOString().slice(0, 10),
                             });
-                            setFeedback("Payment recorded & receipt auto-generated!");
+                            setFeedback("Bill submitted! Opening UPI app to pay...");
                             await refresh();
+                            const landlordProf = data.profiles.find((p) => p.role === "landlord");
+                            const upi = landlordProf?.upiId || "landlord@okicici";
+                            const upiUrl = `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(
+                              landlordProf?.name || "Landlord"
+                            )}&am=${totalRupees}&cu=INR&tn=${encodeURIComponent(`RentFlow ${billMonth}`)}`;
+                            window.location.href = upiUrl;
                           }}
                           className="rounded-full bg-emerald-500 px-5 py-2 text-xs font-semibold text-white hover:bg-emerald-600 disabled:opacity-50 cursor-pointer"
                         >
-                          {payingBill ? "Processing..." : "Pay & Generate Receipt"}
+                          {payingBill ? "Processing..." : "Submit & Pay via UPI"}
                         </button>
                       </div>
 
