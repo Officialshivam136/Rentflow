@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { getDb } from "@/lib/mongodb";
+import { getMongoClient } from "@/lib/mongodb";
 import { isMockMode } from "@/lib/supabase/config";
 
 export async function GET() {
@@ -17,9 +17,9 @@ export async function DELETE() {
   if (!profile) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
-  const db = await getDb();
-  if (db) {
-    await db.collection("profiles").deleteOne({ id: profile.id });
+  const client = await getMongoClient();
+  if (client) {
+    await client.db().collection("profiles").deleteOne({ id: profile.id });
   }
   const res = NextResponse.json({ ok: true });
   res.cookies.delete("rentflow_session");
