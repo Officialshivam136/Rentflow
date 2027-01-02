@@ -6,7 +6,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   Bell,
-  Building2,
   CreditCard,
   FileText,
   Home,
@@ -36,14 +35,12 @@ export function AppShell({
   const navItems = isLandlord
     ? [
         { href: "/dashboard", label: "Home", icon: Home },
-        { href: "/properties", label: "Properties", icon: Building2 },
         { href: "/billing", label: "Bills", icon: Receipt },
         { href: "/payments", label: "Payments", icon: CreditCard },
         { href: "/operations", label: "Announce", icon: Megaphone },
       ]
     : [
         { href: "/dashboard", label: "Home", icon: Home },
-        { href: "/properties", label: "My Unit", icon: Building2 },
         { href: "/billing", label: "Statement", icon: FileText },
         { href: "/payments", label: "Payments", icon: CreditCard },
         { href: "/operations", label: "Maintenance", icon: Wrench },
@@ -56,23 +53,25 @@ export function AppShell({
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 pb-20 md:pb-0">
-      {/* Top Navy Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-800 bg-[#0F2942] text-white">
+    <div className="min-h-screen flex flex-col bg-[#F7F7F2] pb-24 md:pb-0">
+      {/* AceRent-style Seamless Minimal Top Bar */}
+      <header className="sticky top-0 z-30 bg-[#F7F7F2]/90 backdrop-blur-md text-[#1F2418]">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-3">
-            <Link href="/dashboard" className="flex items-center gap-2 font-bold tracking-tight text-lg">
-              <img
-                src={isLandlord ? "/landlord-logo.webp" : "/tenant-icon-512.png"}
-                alt={`Rentals ${isLandlord ? "Landlord" : "Tenant"} Logo`}
-                className="h-8 w-8 rounded-lg object-cover"
-              />
-              <span>Rentals</span>
-            </Link>
-            <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-medium capitalize text-teal-200">
-              {profile.role}
-            </span>
-          </div>
+          <Link href="/dashboard" className="flex items-center gap-2.5">
+            <img
+              src={isLandlord ? "/landlord-logo.webp" : "/tenant-icon-512.png"}
+              alt={`RentFlow ${isLandlord ? "Landlord" : "Tenants"} Logo`}
+              className="h-9 w-9 rounded-xl object-cover shadow-xs"
+            />
+            <div className="flex flex-col leading-tight">
+              <span className="text-[15px] font-bold tracking-tight text-[#1F2418]">
+                RentFlow
+              </span>
+              <span className="text-[11px] font-medium text-[#6B7062]">
+                {isLandlord ? "Landlord & tenants" : "My rental home"}
+              </span>
+            </div>
+          </Link>
 
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center gap-1" aria-label="Primary">
@@ -83,15 +82,15 @@ export function AppShell({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`relative flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-                    active ? "text-white" : "text-slate-200 hover:bg-white/10"
+                  className={`relative flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${
+                    active ? "text-white" : "text-[#6B7062] hover:bg-[#E8ECD9]/60"
                   }`}
                 >
                   {active ? (
                     <motion.span
                       layoutId="desktop-nav-pill"
                       transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                      className="absolute inset-0 rounded-lg bg-blue-600"
+                      className="absolute inset-0 rounded-full bg-[#65793E]"
                     />
                   ) : null}
                   <Icon className="relative z-10 h-4 w-4" />
@@ -101,33 +100,27 @@ export function AppShell({
             })}
           </nav>
 
-          <div className="flex items-center gap-2">
+          {/* Top-Right Edge: Minimal Icon Buttons */}
+          <div className="flex items-center gap-1.5">
             <Link
               href="/operations#notifications"
-              className="relative rounded-lg p-2 text-slate-200 hover:bg-white/10"
+              className="relative flex h-9 w-9 items-center justify-center rounded-full text-[#1F2418] hover:bg-[#E8ECD9]/60"
               aria-label="Notifications"
             >
-              <Bell className="h-5 w-5" />
+              <Bell className="h-4 w-4" />
               {unreadNotifications > 0 ? (
-                <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-slate-950">
-                  {unreadNotifications}
-                </span>
+                <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-red-500 ring-2 ring-[#F7F7F2]" />
               ) : null}
             </Link>
-            <div className="hidden sm:block text-right leading-tight">
-              <div className="text-xs font-semibold text-white">{profile.name}</div>
-              <div className="text-[11px] text-slate-300">{profile.phone}</div>
-            </div>
             <motion.button
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.94 }}
+              whileTap={{ scale: 0.92 }}
               type="button"
               onClick={handleLogout}
-              className="flex items-center gap-1 rounded-lg border border-white/20 px-2.5 py-1.5 text-xs font-medium text-slate-100 hover:bg-white/10 cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-[#6B7062] hover:bg-[#E8ECD9]/60 cursor-pointer"
               title="Sign out"
+              aria-label="Sign out"
             >
-              <LogOut className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Sign Out</span>
+              <LogOut className="h-4 w-4" />
             </motion.button>
           </div>
         </div>
@@ -136,44 +129,44 @@ export function AppShell({
       {/* Main Content */}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>
 
-      {/* Mobile Bottom Navigation (with iPhone safe-area bottom inset & Framer Motion) */}
-      <nav
-        className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200/90 bg-white/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)] md:hidden shadow-[0_-4px_20px_rgba(15,41,66,0.06)]"
-        aria-label="Mobile Navigation"
-      >
-        <div className="grid grid-flow-col auto-cols-fr px-1 py-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = pathname.startsWith(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="block"
-              >
-                <motion.div
-                  whileTap={{ scale: 0.9 }}
-                  animate={{ y: active ? -1 : 0 }}
-                  transition={{ type: "spring", stiffness: 450, damping: 28 }}
-                  className={`relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold transition-colors ${
-                    active ? "text-blue-600" : "text-slate-500"
-                  }`}
-                >
-                  {active ? (
-                    <motion.span
-                      layoutId="mobile-nav-pill"
-                      transition={{ type: "spring", stiffness: 420, damping: 30 }}
-                      className="absolute inset-0 rounded-xl bg-blue-50/90 border border-blue-100"
-                    />
-                  ) : null}
-                  <Icon className="relative z-10 h-5 w-5" />
-                  <span className="relative z-10 truncate max-w-[72px]">{item.label}</span>
-                </motion.div>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
+      {/* Floating Mobile Bottom Navigation Bar (Framer Motion) */}
+      <div className="fixed bottom-3 left-3 right-3 z-30 pb-[env(safe-area-inset-bottom)] md:hidden pointer-events-none">
+        <nav
+          className="pointer-events-auto mx-auto max-w-md rounded-3xl border border-slate-200/80 bg-white/90 backdrop-blur-xl px-1.5 py-1.5 shadow-[0_12px_36px_rgba(15,41,66,0.16)]"
+          aria-label="Mobile Navigation"
+        >
+          <div className="grid grid-flow-col auto-cols-fr gap-1">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = pathname.startsWith(item.href);
+              return (
+                <Link key={item.href} href={item.href} className="block">
+                  <motion.div
+                    whileTap={{ scale: 0.88 }}
+                    animate={{ y: active ? -2 : 0 }}
+                    transition={{ type: "spring", stiffness: 460, damping: 26 }}
+                    className={`relative flex flex-col items-center justify-center gap-0.5 rounded-2xl py-2 text-[11px] font-semibold transition-colors ${
+                      active ? "text-white" : "text-slate-500"
+                    }`}
+                  >
+                    {active ? (
+                      <motion.span
+                        layoutId="floating-footer-pill"
+                        transition={{ type: "spring", stiffness: 420, damping: 30 }}
+                        className="absolute inset-0 rounded-2xl bg-[#65793E] shadow-md"
+                      />
+                    ) : null}
+                    <Icon className="relative z-10 h-5 w-5" />
+                    <span className="relative z-10 truncate max-w-[72px]">
+                      {item.label}
+                    </span>
+                  </motion.div>
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      </div>
     </div>
   );
 }

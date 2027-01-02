@@ -444,7 +444,7 @@ export default function AnnouncementsAndMaintenancePage() {
               />
               <button
                 type="submit"
-                className="w-full rounded-xl bg-[#0F2942] py-2.5 text-sm font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                className="w-full rounded-full bg-[#004349] py-2.5 text-sm font-semibold text-white hover:bg-[#0D5C63] cursor-pointer"
               >
                 Broadcast Notice
               </button>

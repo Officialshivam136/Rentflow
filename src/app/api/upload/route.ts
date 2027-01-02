@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { mkdir, writeFile } from "fs/promises";
 import path from "path";
+import { v2 as cloudinary } from "cloudinary";
 import { getCurrentProfile } from "@/lib/auth";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { createClient } from "@supabase/supabase-js";
 
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 const ALLOWED_TYPES = new Set([
@@ -12,6 +11,14 @@ const ALLOWED_TYPES = new Set([
   "image/webp",
   "application/pdf",
 ]);
+
+function isCloudinaryConfigured(): boolean {
+  return Boolean(
+    process.env.CLOUDINARY_CLOUD_NAME &&
+      process.env.CLOUDINARY_API_KEY &&
+      process.env.CLOUDINARY_API_SECRET
+  );
+}
 
 export async function POST(request: NextRequest) {
   const profile = await getCurrentProfile();
@@ -40,35 +47,45 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const ext = path.extname(file.name) || (file.type === "application/pdf" ? ".pdf" : ".png");
+  const ext =
+    path.extname(file.name) || (file.type === "application/pdf" ? ".pdf" : ".png");
   const safeName = `${profile.id}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}${ext}`;
   const buffer = Buffer.from(await file.arrayBuffer());
 
-  if (isSupabaseConfigured() && process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (isCloudinaryConfigured()) {
+    cloudinary.config({
+      cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+      api_key: process.env.CLOUDINARY_API_KEY,
+      api_secret: process.env.CLOUDINARY_API_SECRET,
+    });
+
+    const uploaded = await new Promise<{ secure_url: string; public_id: string }>(
+      (resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          {
+            folder: "rentflow",
+            resource_type: "auto",
+            public_id: safeName.replace(/\.[^/.]+$/, ""),
+          },
+          (err, result) => {
+            if (err || !result) {
+              reject(err || new Error("Cloudinary upload failed"));
+              return;
+            }
+            resolve({
+              secure_url: result.secure_url,
+              public_id: result.public_id,
+            });
+          }
+        );
+        stream.end(buffer);
+      }
     );
-    const storagePath = `${profile.id}/${safeName}`;
-    const { error } = await supabase.storage
-      .from("rentflow-docs")
-      .upload(storagePath, buffer, {
-        contentType: file.type,
-        upsert: false,
-      });
-
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
-
-    const { data: signed } = await supabase.storage
-      .from("rentflow-docs")
-      .createSignedUrl(storagePath, 60 * 60);
 
     return NextResponse.json(
       {
-        filePath: storagePath,
-        url: signed?.signedUrl ?? storagePath,
+        filePath: uploaded.secure_url,
+        url: uploaded.secure_url,
         size: file.size,
         type: file.type,
       },

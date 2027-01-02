@@ -28,6 +28,8 @@ export default function PaymentsPage() {
   const [note, setNote] = useState("");
   const [proofUrl, setProofUrl] = useState("");
   const [uploadingProof, setUploadingProof] = useState(false);
+  const [upiId, setUpiId] = useState("landlord@okicici");
+  const [qrVisible, setQrVisible] = useState(false);
   const [invoicePayment, setInvoicePayment] = useState<Payment | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
@@ -70,9 +72,12 @@ export default function PaymentsPage() {
     setReference("");
     setProofUrl("");
     setNote("");
+    if (isLandlord && json.payment) {
+      setInvoicePayment(json.payment);
+    }
     setFeedback(
       isLandlord
-        ? "Payment recorded & verified! Verified check and invoice are now available to the tenant."
+        ? "Payment recorded & verified! Your invoice is ready below."
         : "Payment submitted! Waiting for landlord verification."
     );
     await refresh();
@@ -89,10 +94,14 @@ export default function PaymentsPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
     });
+    const json = await res.json().catch(() => null);
     if (res.ok) {
+      if (status === "verified" && json?.payment) {
+        setInvoicePayment(json.payment);
+      }
       setFeedback(
         status === "verified"
-          ? "Payment verified! Verified check is now visible on the tenant's app and invoice is ready to share."
+          ? "Payment verified! Invoice is ready to view or share."
           : `Payment marked ${status}.`
       );
       await refresh();
@@ -100,22 +109,46 @@ export default function PaymentsPage() {
   }
 
   async function handleSendReminder() {
-    const tenantId = leases[0]?.tenantId;
+    const selectedCycle = billingCycles.find((c) => c.id === selectedCycleId);
+    const lease = selectedCycle
+      ? leases.find((l) => l.id === selectedCycle.leaseId)
+      : leases[0];
+    const tenantId = lease?.tenantId;
     if (!tenantId) return;
+
+    const amountRupeesForCycle = selectedCycle
+      ? (selectedCycle.total / 100).toFixed(0)
+      : amountRupees;
+
     const res = await fetch("/api/notifications", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         action: "send_reminder",
         tenantId,
-        message: "Reminder: Your monthly rent statement is due.",
+        message: `Rent payment of ₹${amountRupeesForCycle} is due. Pay via UPI (${upiId}) or scan the QR code in your Rentals Payments tab.`,
       }),
     });
     if (res.ok) {
-      setFeedback("Payment reminder sent to tenant.");
+      setQrVisible(true);
+      setFeedback("Payment reminder & UPI QR sent to tenant!");
       await refresh();
     }
   }
+
+  const activeCycleForQr =
+    billingCycles.find((c) => c.id === selectedCycleId) ?? billingCycles[0];
+  const qrAmountRupees = activeCycleForQr
+    ? (activeCycleForQr.total / 100).toFixed(2)
+    : Number(amountRupees || 0).toFixed(2);
+  const upiDeepLink = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(
+    "Rentals"
+  )}&am=${qrAmountRupees}&cu=INR&tn=${encodeURIComponent(
+    `Rent ${activeCycleForQr?.period ?? ""}`
+  )}`;
+  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
+    upiDeepLink
+  )}`;
 
   function buildInvoiceDetails(pay: Payment) {
     const cycle = billingCycles.find((c) => c.id === pay.cycleId);
@@ -176,14 +209,23 @@ export default function PaymentsPage() {
             </p>
           </div>
           {isLandlord ? (
-            <button
-              type="button"
-              onClick={handleSendReminder}
-              className="inline-flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 cursor-pointer"
-            >
-              <BellRing className="h-4 w-4" />
-              Send Due Reminder
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={upiId}
+                onChange={(e) => setUpiId(e.target.value)}
+                placeholder="Your UPI ID (e.g. name@okicici)"
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+              />
+              <button
+                type="button"
+                onClick={handleSendReminder}
+                className="inline-flex items-center gap-2 rounded-full bg-[#004349] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0D5C63] cursor-pointer"
+              >
+                <BellRing className="h-4 w-4" />
+                Notify &amp; Send QR
+              </button>
+            </div>
           ) : null}
         </div>
 
@@ -195,6 +237,38 @@ export default function PaymentsPage() {
         {errMsg ? (
           <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
             {errMsg}
+          </div>
+        ) : null}
+
+        {/* UPI QR Code & Direct Pay Card (shown when Landlord clicks Notify & Send QR, or always for Tenant with pending bill) */}
+        {(qrVisible || (!isLandlord && activeCycleForQr && activeCycleForQr.status !== "paid")) ? (
+          <div className="rounded-3xl bg-white border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-5">
+            <div className="space-y-2 text-center sm:text-left">
+              <span className="inline-block rounded-full bg-teal-50 border border-teal-200 px-3 py-0.5 text-xs font-bold text-teal-800">
+                Direct UPI Payment &amp; QR
+              </span>
+              <h2 className="text-lg font-bold text-[#0F2942]">
+                {isLandlord
+                  ? `Payment QR Sent (${formatINR(activeCycleForQr?.total ?? 0)})`
+                  : `Pay ${formatINR(activeCycleForQr?.total ?? 0)} via UPI`}
+              </h2>
+              <p className="text-xs text-slate-600">
+                UPI ID: <strong className="font-mono">{upiId}</strong> · Scan QR with GPay, PhonePe, or Paytm
+              </p>
+              <a
+                href={upiDeepLink}
+                className="inline-flex items-center justify-center rounded-full bg-[#004349] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0D5C63]"
+              >
+                Open UPI App to Pay
+              </a>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-2 shadow-xs shrink-0">
+              <img
+                src={qrImageUrl}
+                alt="UPI Payment QR Code"
+                className="h-36 w-36 rounded-xl object-contain"
+              />
+            </div>
           </div>
         ) : null}
 
@@ -414,7 +488,7 @@ export default function PaymentsPage() {
 
             <button
               type="submit"
-              className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 cursor-pointer"
+              className="w-full rounded-full bg-[#004349] py-2.5 text-sm font-semibold text-white hover:bg-[#0D5C63] cursor-pointer"
             >
               {isLandlord ? "Record & Verify Payment" : "Submit Payment Proof"}
             </button>

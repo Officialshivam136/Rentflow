@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   Clock,
   MessageCircle,
-  Sparkles,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -33,6 +32,9 @@ export default function DashboardPage() {
   const { data, loading, error, refresh } = useDashboardData();
   const [tenantFilter, setTenantFilter] = useState("all");
   const [actionMsg, setActionMsg] = useState<string | null>(null);
+  const [renewLeaseId, setRenewLeaseId] = useState<string | null>(null);
+  const [renewEndDate, setRenewEndDate] = useState("2028-01-01");
+  const [increasePct, setIncreasePct] = useState(5);
 
   if (loading) {
     return (
@@ -154,94 +156,342 @@ export default function DashboardPage() {
       unreadNotifications={summary.unreadNotificationsCount}
     >
       <div className="space-y-6">
-        {/* Hero Card */}
-        <FadeIn>
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0F2942] via-[#133556] to-[#0B1F33] p-6 text-white shadow-lg">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-teal-200">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  {isLandlord ? `Rent Collection · ${currentPeriod}` : `Your Rent · ${currentPeriod}`}
-                </span>
-                <h1 className="mt-3 text-3xl sm:text-4xl font-bold tracking-tight tabular-nums">
-                  {formatINR(pendingPaise)}
-                </h1>
-                <p className="mt-1 text-xs sm:text-sm text-slate-300">
-                  {isLandlord
-                    ? pendingPaise === 0
-                      ? "All rent for this month has been collected!"
-                      : `Pending out of ${formatINR(totalExpectedPaise)} expected this month`
-                    : pendingPaise === 0
-                    ? "You're all paid up for this month!"
-                    : `Remaining out of ${formatINR(totalExpectedPaise)}`}
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-5">
-              <div className="flex items-center justify-between text-xs text-slate-300 mb-1.5">
-                <span>Collection Progress</span>
-                <span className="font-semibold text-white">{collectionPct}%</span>
-              </div>
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/15">
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: `${collectionPct}%` }}
-                  transition={{ duration: 0.6, ease: "easeOut" }}
-                  className="h-full rounded-full bg-gradient-to-r from-teal-400 to-blue-400"
+        {/* My 3D Home & Quick Actions (Landlord) */}
+        {isLandlord ? (
+          <FadeIn delay={0.02}>
+            <div className="rounded-3xl bg-white border border-slate-200/80 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <img
+                  src="/landlord-logo.webp"
+                  alt="My 3D Home"
+                  className="h-16 w-16 rounded-2xl object-cover shadow-sm border border-slate-200/70 shrink-0"
                 />
+                <div>
+                  <div className="text-xs font-medium text-slate-500">
+                    {currentPeriod} · {data.properties[0]?.name ?? "My 3D Home"}
+                  </div>
+                  <h2 className="text-lg font-bold text-[#004349]">
+                    {data.properties[0]?.name ?? "My Rental Home"}
+                  </h2>
+                  <div className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-teal-50 border border-teal-200 px-2.5 py-0.5 text-[11px] font-semibold text-teal-800">
+                    <span className="h-1.5 w-1.5 rounded-full bg-teal-500" />
+                    {leases.length} Active Tenant(s)
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 shrink-0">
+                <Link
+                  href="/properties"
+                  className="rounded-full bg-[#004349] px-3.5 py-2 text-center text-xs font-semibold text-white hover:bg-[#0D5C63]"
+                >
+                  + Add Tenant
+                </Link>
+                <Link
+                  href="/billing"
+                  className="rounded-full border border-slate-200 bg-slate-50 px-3.5 py-2 text-center text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  Send Invoice
+                </Link>
+                <Link
+                  href="/payments"
+                  className="rounded-full border border-slate-200 bg-slate-50 px-3.5 py-2 text-center text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  Log Payment
+                </Link>
+                <Link
+                  href="/operations"
+                  className="rounded-full border border-slate-200 bg-slate-50 px-3.5 py-2 text-center text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  Broadcast
+                </Link>
               </div>
             </div>
-          </div>
-        </FadeIn>
+          </FadeIn>
+        ) : (
+          /* My Rental Home & Quick Actions (Tenant — AceRent Theme) */
+          <FadeIn delay={0.02}>
+            <div className="rounded-3xl bg-white border border-[#E6E8DE] p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <img
+                  src="/tenant-icon-512.png"
+                  alt="My Rental Home"
+                  className="h-16 w-16 rounded-2xl object-cover shadow-sm border border-[#E6E8DE] shrink-0"
+                />
+                <div>
+                  <div className="text-xs font-medium text-[#6B7062]">
+                    {currentPeriod} · {data.properties[0]?.name ?? "My Rental Home"}
+                  </div>
+                  <h2 className="text-lg font-bold text-[#1F2418]">
+                    {units[0]?.label ?? "My Unit"}
+                  </h2>
+                  <div className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[#D8EFE0] border border-[#C6E5D1] px-2.5 py-0.5 text-[11px] font-semibold text-[#14532D]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#15803D]" />
+                    {leases[0] ? `Lease ends ${leases[0].endDate}` : "Active Tenant"}
+                  </div>
+                </div>
+              </div>
 
-        {/* 4 Summary Cards: Total Expected, Collected, Pending, Overdue */}
+              <div className="grid grid-cols-2 gap-2 shrink-0">
+                <Link
+                  href="/payments"
+                  className="rounded-full bg-[#65793E] px-3.5 py-2 text-center text-xs font-semibold text-white hover:bg-[#556832]"
+                >
+                  Pay Now
+                </Link>
+                <Link
+                  href="/billing"
+                  className="rounded-full border border-[#E6E8DE] bg-[#F7F7F2] px-3.5 py-2 text-center text-xs font-semibold text-[#1F2418] hover:bg-[#E8ECD9]"
+                >
+                  Upload Meter
+                </Link>
+                <Link
+                  href="/payments"
+                  className="rounded-full border border-[#E6E8DE] bg-[#F7F7F2] px-3.5 py-2 text-center text-xs font-semibold text-[#1F2418] hover:bg-[#E8ECD9]"
+                >
+                  HRA Receipt
+                </Link>
+                <Link
+                  href="/operations"
+                  className="rounded-full border border-[#E6E8DE] bg-[#F7F7F2] px-3.5 py-2 text-center text-xs font-semibold text-[#1F2418] hover:bg-[#E8ECD9]"
+                >
+                  Raise Repair
+                </Link>
+              </div>
+            </div>
+          </FadeIn>
+        )}
+
+        {/* AceRent-inspired 2x2 Pastel KPI Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           <FadeIn delay={0.03}>
-            <InteractiveCard className="p-4">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                Total Expected
-              </div>
-              <div className="mt-1.5 text-2xl font-bold text-[#0F2942] tabular-nums">
+            <div className="rounded-3xl bg-[#EFEFE6] border border-[#E3E4D7] p-4">
+              <div className="text-xs font-medium text-[#6B7062]">Due</div>
+              <div className="mt-1.5 text-2xl font-bold text-[#1F2418] tabular-nums">
                 {formatINR(totalExpectedPaise)}
               </div>
-            </InteractiveCard>
+              <div className="mt-0.5 text-[11px] text-[#6B7062]">
+                {leases.length} tenant(s)
+              </div>
+            </div>
           </FadeIn>
           <FadeIn delay={0.06}>
-            <InteractiveCard className="p-4">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                Collected
-              </div>
-              <div className="mt-1.5 text-2xl font-bold text-teal-600 tabular-nums">
+            <div className="rounded-3xl bg-[#D8EFE0] border border-[#C6E5D1] p-4">
+              <div className="text-xs font-medium text-[#14532D]">Collected</div>
+              <div className="mt-1.5 text-2xl font-bold text-[#14532D] tabular-nums">
                 {formatINR(collectedPaise)}
               </div>
-            </InteractiveCard>
+              <div className="mt-0.5 text-[11px] text-[#15803D]">
+                {collectionPct}% of it
+              </div>
+            </div>
           </FadeIn>
           <FadeIn delay={0.09}>
-            <InteractiveCard className="p-4">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                Pending
-              </div>
-              <div className="mt-1.5 text-2xl font-bold text-amber-600 tabular-nums">
+            <div className="rounded-3xl bg-[#E8ECD9] border border-[#DCE2C8] p-4">
+              <div className="text-xs font-medium text-[#4D5A31]">To collect</div>
+              <div className="mt-1.5 text-2xl font-bold text-[#1F2418] tabular-nums">
                 {formatINR(pendingPaise)}
               </div>
-            </InteractiveCard>
+              <div className="mt-0.5 text-[11px] text-[#6B7062]">
+                Pending
+              </div>
+            </div>
           </FadeIn>
           <FadeIn delay={0.12}>
-            <InteractiveCard className="p-4">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                Overdue
-              </div>
-              <div
-                className={`mt-1.5 text-2xl font-bold tabular-nums ${
-                  overduePaise > 0 ? "text-red-600" : "text-slate-900"
-                }`}
-              >
+            <div className="rounded-3xl bg-[#FADCDC] border border-[#F5C6C6] p-4">
+              <div className="text-xs font-medium text-[#991B1B]">Late</div>
+              <div className="mt-1.5 text-2xl font-bold text-[#991B1B] tabular-nums">
                 {formatINR(overduePaise)}
               </div>
-            </InteractiveCard>
+              <div className="mt-0.5 text-[11px] text-[#991B1B]">
+                Overdue
+              </div>
+            </div>
           </FadeIn>
         </div>
+
+        {/* AceRent: Leases Ending Soon + 12-Month Income Bar Chart (Landlord) */}
+        {isLandlord ? (
+          <FadeIn delay={0.16}>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Card className="rounded-3xl border-[#E6E8DE] bg-white shadow-xs">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base text-[#1F2418]">
+                    Leases &amp; Renewals
+                  </CardTitle>
+                  <CardDescription>
+                    Renew lease or apply a rent increase (3%, 5%, 8%, 10%)
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2.5">
+                  {leases.length === 0 ? (
+                    <p className="text-xs text-[#6B7062]">No active leases yet.</p>
+                  ) : (
+                    leases.slice(0, 3).map((l) => {
+                      const t = profiles.find((p) => p.id === l.tenantId);
+                      const u = units.find((x) => x.id === l.unitId);
+                      return (
+                        <div
+                          key={l.id}
+                          className="flex items-center justify-between rounded-2xl bg-[#F7F7F2] border border-[#E6E8DE] px-3.5 py-2.5 text-xs"
+                        >
+                          <div>
+                            <div className="font-bold text-[#1F2418]">
+                              {t?.name ?? "Tenant"} · {u?.label ?? "Unit"}
+                            </div>
+                            <div className="text-[#6B7062]">
+                              Ends {l.endDate} · {formatINR(l.rentAmount)}/mo
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRenewLeaseId(l.id);
+                              setRenewEndDate(l.endDate);
+                            }}
+                            className="rounded-full bg-[#65793E] px-3 py-1 text-xs font-semibold text-white hover:bg-[#556832] cursor-pointer"
+                          >
+                            Renew
+                          </button>
+                        </div>
+                      );
+                    })
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card className="rounded-3xl border-[#E6E8DE] bg-white shadow-xs">
+                <CardHeader className="pb-2 flex flex-row items-center justify-between">
+                  <div>
+                    <CardTitle className="text-base text-[#1F2418]">
+                      Last 12 Months
+                    </CardTitle>
+                    <CardDescription>
+                      {formatINR(collectedPaise)} collected
+                    </CardDescription>
+                  </div>
+                  <span className="text-[11px] font-semibold text-[#65793E]">
+                    ● Income
+                  </span>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-end justify-between gap-1.5 h-24 pt-2">
+                    {[35, 50, 42, 68, 60, 75, 55, 82, 70, 90, 64, Math.max(20, collectionPct)].map(
+                      (h, i) => (
+                        <div
+                          key={i}
+                          className="flex-1 rounded-t-full bg-[#65793E]/85 transition-all"
+                          style={{ height: `${h}%` }}
+                        />
+                      )
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </FadeIn>
+        ) : null}
+
+        {/* Renew Lease & Rent Increase Modal */}
+        {renewLeaseId ? (() => {
+          const targetLease = leases.find((l) => l.id === renewLeaseId);
+          if (!targetLease) return null;
+          const newRentPaise = Math.round(
+            targetLease.rentAmount * (1 + increasePct / 100)
+          );
+          const monthlyDiff = newRentPaise - targetLease.rentAmount;
+          return (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+              <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl border border-[#E6E8DE] space-y-4">
+                <h3 className="text-lg font-bold text-[#1F2418]">
+                  Renew Lease &amp; Rent Increase
+                </h3>
+                <div>
+                  <label className="text-xs font-semibold text-[#6B7062]">
+                    New End Date
+                  </label>
+                  <input
+                    type="date"
+                    value={renewEndDate}
+                    onChange={(e) => setRenewEndDate(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#E6E8DE] px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#6B7062]">
+                    Rent Increase (%)
+                  </label>
+                  <div className="mt-1 flex gap-2">
+                    {[0, 3, 5, 8, 10].map((pct) => (
+                      <button
+                        key={pct}
+                        type="button"
+                        onClick={() => setIncreasePct(pct)}
+                        className={`rounded-full px-3 py-1 text-xs font-semibold cursor-pointer ${
+                          increasePct === pct
+                            ? "bg-[#65793E] text-white"
+                            : "bg-[#F7F7F2] text-[#1F2418] border border-[#E6E8DE]"
+                        }`}
+                      >
+                        {pct === 0 ? "Same" : `+${pct}%`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="rounded-2xl bg-[#F7F7F2] border border-[#E6E8DE] p-3 text-xs space-y-1">
+                  <div className="flex justify-between">
+                    <span className="text-[#6B7062]">Rent now</span>
+                    <span className="font-semibold">
+                      {formatINR(targetLease.rentAmount)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#6B7062]">New rent</span>
+                    <span className="font-bold text-[#1F2418]">
+                      {formatINR(newRentPaise)} (+{formatINR(monthlyDiff)}/mo)
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#6B7062]">Over a year</span>
+                    <span className="font-semibold text-[#15803D]">
+                      +{formatINR(monthlyDiff * 12)}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setRenewLeaseId(null)}
+                    className="flex-1 rounded-full border border-[#E6E8DE] py-2 text-xs font-semibold text-[#1F2418] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await fetch(`/api/leases/${targetLease.id}`, {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          endDate: renewEndDate,
+                          rentAmount: newRentPaise,
+                        }),
+                      });
+                      if (res.ok) {
+                        setRenewLeaseId(null);
+                        setActionMsg("Lease renewed & new rent saved!");
+                        await refresh();
+                      }
+                    }}
+                    className="flex-1 rounded-full bg-[#65793E] py-2 text-xs font-semibold text-white hover:bg-[#556832] cursor-pointer"
+                  >
+                    Save &amp; Renew
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })() : null}
 
         {/* LANDLORD: Unit-wise Payment Status List */}
         {isLandlord ? (

@@ -1,5 +1,5 @@
-import { RoleAuthPortal } from "@/components/RoleAuthPortal";
+import { redirect } from "next/navigation";
 
 export default function LandlordEntryPage() {
-  return <RoleAuthPortal fixedRole="landlord" />;
+  redirect("/api/auth/auto?role=landlord");
 }

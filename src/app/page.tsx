@@ -88,28 +88,6 @@ export default function WelcomePage() {
     }
   }
 
-  async function handleDemoLogin(selectedRole: "landlord" | "tenant") {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role: selectedRole, otp: "123456" }),
-      });
-      if (res.ok) {
-        router.push("/dashboard");
-        router.refresh();
-      } else {
-        setError("Demo login failed");
-        setLoading(false);
-      }
-    } catch {
-      setError("Network error");
-      setLoading(false);
-    }
-  }
-
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
       <header className="bg-[#0F2942] text-white">

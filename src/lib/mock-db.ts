@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { saveStoreToMongo } from "./mongodb";
 import {
   Announcement,
   AnnouncementRead,
@@ -69,6 +70,9 @@ function loadFromDisk(): MockStore | null {
 }
 
 export function saveMockStore(): void {
+  if (globalForMock.__rentflowMockStore) {
+    void saveStoreToMongo(globalForMock.__rentflowMockStore);
+  }
   try {
     if (!globalForMock.__rentflowMockStore) return;
     fs.mkdirSync(path.dirname(DB_FILE_PATH), { recursive: true });
