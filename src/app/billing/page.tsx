@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Building2, Calculator, FileText, Printer, Send, Upload, Zap } from "lucide-react";
+import { Building2, Calculator, CheckCircle2, FileText, Printer, Send, Upload, Zap } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { EmptyState } from "@/components/EmptyState";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -538,7 +538,7 @@ export default function BillingPage() {
                       const json = await res.json();
                       setUploadingMeterProof(false);
                       if (res.ok) {
-                        setProofUrl(json.url || json.filePath || "");
+                        setMeterProofUrl(json.url || json.filePath || "");
                         setFeedback("Electricity bill photo uploaded!");
                       }
                     }}
@@ -551,25 +551,26 @@ export default function BillingPage() {
                 <div>
                   <p className="text-[11px] font-semibold text-slate-500">
                     Total Payable ({billMonth}) · Rent ₹{Number(tenantRoomRentRupees) || 0} + Elec ₹
-                    {Math.round((liveMeterPreview.billAmountPaise || 0) / 100)}
+                    {Math.round((liveMeterPreview?.billAmountPaise ?? 0) / 100)}
                   </p>
                   <p className="text-xl font-bold text-[#1B2432]">
                     ₹
                     {(Number(tenantRoomRentRupees) || 0) +
-                      Math.round((liveMeterPreview.billAmountPaise || 0) / 100)}
+                      Math.round((liveMeterPreview?.billAmountPaise ?? 0) / 100)}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => {
                     const roomRupees = Number(tenantRoomRentRupees) || 0;
-                    const elecRupees = Math.round((liveMeterPreview.billAmountPaise || 0) / 100);
+                    const elecRupees = Math.round((liveMeterPreview?.billAmountPaise ?? 0) / 100);
                     const totalRupees = roomRupees + elecRupees;
-                    const upiId = landlordProfile?.upiId || "landlord@okicici";
+                    const landlordProf = data.profiles.find((p) => p.role === "landlord");
+                    const upiId = landlordProf?.upiId || "landlord@okicici";
                     const upiLink = `upi://pay?pa=${encodeURIComponent(
                       upiId
                     )}&pn=${encodeURIComponent(
-                      landlordProfile?.name || "Landlord"
+                      landlordProf?.name || "Landlord"
                     )}&am=${totalRupees.toFixed(2)}&cu=INR&tn=${encodeURIComponent(
                       `Rent + Elec ${billMonth}`
                     )}`;
@@ -610,7 +611,7 @@ export default function BillingPage() {
                 >
                   Submit &amp; Pay ₹
                   {(Number(tenantRoomRentRupees) || 0) +
-                    Math.round((liveMeterPreview.billAmountPaise || 0) / 100)}
+                    Math.round((liveMeterPreview?.billAmountPaise ?? 0) / 100)}
                 </button>
               </div>
 
