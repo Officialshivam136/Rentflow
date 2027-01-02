@@ -152,7 +152,7 @@ export default function AnnouncementsAndMaintenancePage() {
     <AppShell profile={profile} unreadNotifications={summary.unreadNotificationsCount}>
       <div className="space-y-8">
         <div>
-          <h1 className="text-2xl font-bold text-[#0F2942]">
+          <h1 className="text-2xl font-bold text-[#1B2432]">
             {isLandlord ? "Announcements & Notice Board" : "Maintenance & Announcements"}
           </h1>
           <p className="text-sm text-slate-600">
@@ -172,7 +172,7 @@ export default function AnnouncementsAndMaintenancePage() {
         {!isLandlord ? (
           <section id="requests" className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2 space-y-3">
-              <h2 className="text-lg font-bold text-[#0F2942] flex items-center gap-2">
+              <h2 className="text-lg font-bold text-[#1B2432] flex items-center gap-2">
                 <Wrench className="h-5 w-5 text-blue-600" />
                 Maintenance Requests
               </h2>
@@ -215,7 +215,7 @@ export default function AnnouncementsAndMaintenancePage() {
               onSubmit={handleCreateRequest}
               className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-3 h-fit"
             >
-              <h3 className="text-base font-bold text-[#0F2942]">Raise Repair Request</h3>
+              <h3 className="text-base font-bold text-[#1B2432]">Raise Repair Request</h3>
               <input
                 required
                 value={reqTitle}
@@ -266,7 +266,7 @@ export default function AnnouncementsAndMaintenancePage() {
         {/* Announcements & Read Receipts */}
         <section id="notifications" className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-3">
-            <h2 className="text-lg font-bold text-[#0F2942] flex items-center gap-2">
+            <h2 className="text-lg font-bold text-[#1B2432] flex items-center gap-2">
               <Megaphone className="h-5 w-5 text-amber-600" />
               Posted Notices &amp; Read Receipts
             </h2>
@@ -299,7 +299,7 @@ export default function AnnouncementsAndMaintenancePage() {
                         <span className="inline-block rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700 mb-1">
                           {ann.targetLabel}
                         </span>
-                        <h3 className="text-base font-bold text-[#0F2942]">{ann.title}</h3>
+                        <h3 className="text-base font-bold text-[#1B2432]">{ann.title}</h3>
                       </div>
                       {isLandlord ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 border border-teal-200 px-3 py-1 text-xs font-bold text-teal-800">
@@ -358,7 +358,7 @@ export default function AnnouncementsAndMaintenancePage() {
               onSubmit={handlePostAnnouncement}
               className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-3 h-fit"
             >
-              <h3 className="text-base font-bold text-[#0F2942]">Broadcast Notice</h3>
+              <h3 className="text-base font-bold text-[#1B2432]">Broadcast Notice</h3>
               <div>
                 <label className="text-[11px] font-semibold text-slate-600">Target Audience</label>
                 <select
@@ -444,7 +444,7 @@ export default function AnnouncementsAndMaintenancePage() {
               />
               <button
                 type="submit"
-                className="w-full rounded-full bg-[#004349] py-2.5 text-sm font-semibold text-white hover:bg-[#0D5C63] cursor-pointer"
+                className="w-full rounded-full bg-[#1B2432] py-2.5 text-sm font-semibold text-white hover:bg-[#273346] cursor-pointer"
               >
                 Broadcast Notice
               </button>

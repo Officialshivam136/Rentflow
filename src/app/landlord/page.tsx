@@ -69,14 +69,14 @@ export default function LandlordPinPage() {
 
   if (mode === "loading") {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F7F7F2] text-sm text-[#6B7062]">
+      <div className="min-h-screen flex items-center justify-center bg-[#F7F8FA] text-sm text-[#6B7062]">
         Loading RentFlow Landlord...
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F7F2] flex flex-col justify-center px-4 py-10">
+    <div className="min-h-screen bg-[#F7F8FA] flex flex-col justify-center px-4 py-10">
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -184,7 +184,7 @@ export default function LandlordPinPage() {
             whileTap={{ scale: 0.98 }}
             type="submit"
             disabled={loading}
-            className="w-full rounded-full bg-[#65793E] py-2.5 text-sm font-semibold text-white hover:bg-[#556832] cursor-pointer"
+            className="w-full rounded-full bg-[#1B2432] py-2.5 text-sm font-semibold text-white hover:bg-[#556832] cursor-pointer"
           >
             {loading
               ? "Please wait..."
@@ -210,7 +210,7 @@ export default function LandlordPinPage() {
                 setConfirmPin("");
                 setError(null);
               }}
-              className="font-semibold text-[#65793E] hover:underline cursor-pointer"
+              className="font-semibold text-[#1B2432] hover:underline cursor-pointer"
             >
               Forgot PIN?
             </button>
@@ -222,7 +222,7 @@ export default function LandlordPinPage() {
                 setPin("");
                 setError(null);
               }}
-              className="font-semibold text-[#65793E] hover:underline cursor-pointer"
+              className="font-semibold text-[#1B2432] hover:underline cursor-pointer"
             >
               Back to Unlock
             </button>

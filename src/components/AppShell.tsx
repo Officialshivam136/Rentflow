@@ -11,7 +11,9 @@ import {
   Home,
   LogOut,
   Megaphone,
+  Phone,
   Receipt,
+  User,
   Wrench,
 } from "lucide-react";
 import { Profile } from "@/lib/types";
@@ -39,7 +41,8 @@ export function AppShell({
         { href: "/dashboard", label: "Home", icon: Home },
         { href: "/billing", label: "Bills", icon: Receipt },
         { href: "/payments", label: "Payments", icon: CreditCard },
-        { href: "/operations", label: "Announce", icon: Megaphone },
+        { href: "/call", label: "Call", icon: Phone },
+        { href: "/profile", label: "Profile", icon: User },
       ]
     : [
         { href: "/dashboard", label: "Home", icon: Home },
@@ -55,10 +58,10 @@ export function AppShell({
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F7F2] pb-24 md:pb-0">
-      {/* AceRent-style Seamless Minimal Top Bar */}
+    <div className="min-h-screen flex flex-col bg-[#F7F8FA] pb-24 md:pb-0">
+      {/* Minimal Top Bar */}
       {!hideTopBar && (
-      <header className="sticky top-0 z-30 bg-[#F7F7F2]/90 backdrop-blur-md text-[#1F2418]">
+      <header className="sticky top-0 z-30 bg-[#F7F8FA]/90 backdrop-blur-md text-[#1B2432]">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
           <Link href="/dashboard" className="flex items-center gap-2.5">
             <img
@@ -157,7 +160,7 @@ export function AppShell({
                       <motion.span
                         layoutId="floating-footer-pill"
                         transition={{ type: "spring", stiffness: 420, damping: 30 }}
-                        className="absolute inset-0 rounded-2xl bg-[#65793E] shadow-md"
+                        className="absolute inset-0 rounded-2xl bg-[#1B2432] shadow-md"
                       />
                     ) : null}
                     <Icon className="relative z-10 h-5 w-5" />

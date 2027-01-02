@@ -107,6 +107,32 @@ export default function PropertiesPage() {
     return `${window.location.origin}/tenant?unit=${unitId}${codePart}`;
   }
 
+  async function handlePickContact() {
+    try {
+      const nav = navigator as Navigator & {
+        contacts?: {
+          select: (
+            props: string[],
+            opts?: { multiple?: boolean }
+          ) => Promise<Array<{ name?: string[]; tel?: string[] }>>;
+        };
+      };
+      if (!nav.contacts?.select) {
+        setFeedback("Contact picker is supported on mobile Chrome/Android. Enter name & number manually.");
+        return;
+      }
+      const contacts = await nav.contacts.select(["name", "tel"], { multiple: false });
+      const picked = contacts?.[0];
+      if (picked) {
+        if (picked.name?.[0]) setTenantName(picked.name[0]);
+        if (picked.tel?.[0]) setTenantPhone(picked.tel[0].replace(/\s+/g, ""));
+        setFeedback("Contact selected! Complete KYC & click Add Tenant to generate invite.");
+      }
+    } catch {
+      setFeedback("Could not open contacts. Please enter name & mobile manually.");
+    }
+  }
+
   async function handleCopyInvite(unitId: string, inviteCode?: string) {
     const url = getInviteUrl(unitId, inviteCode);
     try {
@@ -127,7 +153,7 @@ export default function PropertiesPage() {
       <div className="space-y-6">
         <FadeIn>
           <div>
-            <h1 className="text-2xl font-bold text-[#0F2942] tracking-tight">
+            <h1 className="text-2xl font-bold text-[#1B2432] tracking-tight">
               {isLandlord ? "Tenants & KYC Onboarding" : "My Rental Unit"}
             </h1>
             <p className="text-sm text-slate-600">
@@ -167,7 +193,7 @@ export default function PropertiesPage() {
                   >
                     <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
                       <div>
-                        <h2 className="text-lg font-bold text-[#0F2942]">
+                        <h2 className="text-lg font-bold text-[#1B2432]">
                           {prop.name}
                         </h2>
                         <p className="text-xs text-slate-500 mt-0.5">
@@ -290,7 +316,7 @@ export default function PropertiesPage() {
               onSubmit={handleAddTenantAndKyc}
               className="rounded-3xl bg-white border border-slate-200 p-5 shadow-sm space-y-3 h-fit"
             >
-              <div className="flex items-center gap-2 font-bold text-[#0F2942]">
+              <div className="flex items-center gap-2 font-bold text-[#1B2432]">
                 <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-teal-600 text-white">
                   <UserPlus className="h-4 w-4" />
                 </span>
@@ -311,6 +337,17 @@ export default function PropertiesPage() {
                 placeholder="Property Address"
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
               />
+              <div id="add-tenant" className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-600">Tenant Details</span>
+                <button
+                  type="button"
+                  onClick={handlePickContact}
+                  className="rounded-full bg-[#1B2432] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#273346] cursor-pointer"
+                >
+                  Pick from Contacts
+                </button>
+              </div>
+
               <div className="grid grid-cols-2 gap-2">
                 <input
                   value={floor}
@@ -325,6 +362,17 @@ export default function PropertiesPage() {
                   placeholder="Flat / Room (e.g. 101)"
                   className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
+              </div>
+
+              <div id="add-tenant" className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-600">Tenant Details</span>
+                <button
+                  type="button"
+                  onClick={handlePickContact}
+                  className="rounded-full bg-[#1B2432] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#273346] cursor-pointer"
+                >
+                  Pick from Contacts
+                </button>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
@@ -342,6 +390,17 @@ export default function PropertiesPage() {
                   placeholder="Mobile (+91...)"
                   className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
+              </div>
+
+              <div id="add-tenant" className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-600">Tenant Details</span>
+                <button
+                  type="button"
+                  onClick={handlePickContact}
+                  className="rounded-full bg-[#1B2432] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#273346] cursor-pointer"
+                >
+                  Pick from Contacts
+                </button>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
@@ -369,6 +428,17 @@ export default function PropertiesPage() {
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                   />
                 </div>
+              </div>
+
+              <div id="add-tenant" className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-600">Tenant Details</span>
+                <button
+                  type="button"
+                  onClick={handlePickContact}
+                  className="rounded-full bg-[#1B2432] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#273346] cursor-pointer"
+                >
+                  Pick from Contacts
+                </button>
               </div>
 
               <div className="grid grid-cols-2 gap-2">

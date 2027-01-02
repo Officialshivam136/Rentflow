@@ -19,6 +19,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Landlord profile not found" }, { status: 404 });
   }
 
+  if (typeof body.name === "string" && body.name.trim()) {
+    target.name = body.name.trim();
+  }
+  if (typeof body.phone === "string" && body.phone.trim()) {
+    target.phone = body.phone.trim();
+  }
+  if (typeof body.pan === "string") {
+    target.pan = body.pan.trim() || undefined;
+  }
+  if (typeof body.avatarUrl === "string") {
+    target.avatarUrl = body.avatarUrl.trim() || undefined;
+  }
   if (typeof body.paymentQrUrl === "string") {
     target.paymentQrUrl = body.paymentQrUrl.trim() || undefined;
   }
@@ -31,6 +43,10 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json({
     ok: true,
+    name: target.name,
+    phone: target.phone,
+    pan: target.pan,
+    avatarUrl: target.avatarUrl,
     paymentQrUrl: target.paymentQrUrl,
     upiId: target.upiId,
     bankAccountName: target.bankAccountName,

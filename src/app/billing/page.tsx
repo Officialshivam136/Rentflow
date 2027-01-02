@@ -169,7 +169,7 @@ export default function BillingPage() {
       <div className="space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-[#0F2942]">
+            <h1 className="text-2xl font-bold text-[#1B2432]">
               {isLandlord ? "Invoices & Bills (Rent & Electricity)" : "My Bills & Meter Upload"}
             </h1>
             <p className="text-sm text-slate-600">
@@ -206,7 +206,7 @@ export default function BillingPage() {
             className="rounded-3xl bg-white border border-slate-200 p-5 shadow-sm space-y-4"
           >
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <div className="flex items-center gap-2 font-bold text-[#0F2942]">
+              <div className="flex items-center gap-2 font-bold text-[#1B2432]">
                 <Send className="h-4 w-4 text-blue-600" />
                 <span>Monthly Invoice Generator</span>
               </div>
@@ -349,7 +349,7 @@ export default function BillingPage() {
                   {liveMeterPreview ? formatINR(liveMeterPreview.billAmountPaise) : "Invalid meter"}
                 </strong>{" "}
                 · Estimated Invoice Total:{" "}
-                <strong className="text-[#0F2942] text-sm">
+                <strong className="text-[#1B2432] text-sm">
                   {formatINR(
                     selectedInvLease.rentAmount +
                       (liveMeterPreview?.billAmountPaise ?? 0) +
@@ -385,11 +385,11 @@ export default function BillingPage() {
             {/* SECTION 1: RENT BILLS */}
             <section className="space-y-4">
               <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0F2942] text-white">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#1B2432] text-white">
                   <Building2 className="h-4 w-4" />
                 </span>
                 <div>
-                  <h2 className="text-lg font-bold text-[#0F2942]">Rent Bills</h2>
+                  <h2 className="text-lg font-bold text-[#1B2432]">Rent Bills</h2>
                   <p className="text-xs text-slate-500">
                     Monthly room/flat rent and uploaded payment proofs
                   </p>
@@ -426,7 +426,7 @@ export default function BillingPage() {
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <div className="text-base font-bold text-[#0F2942]">
+                          <div className="text-base font-bold text-[#1B2432]">
                             {cycleTenant?.name ?? "Rent"} · {cycle.period}
                           </div>
                           <div className="text-xs text-slate-500">
@@ -435,7 +435,7 @@ export default function BillingPage() {
                         </div>
                         <div className="flex items-center gap-2">
                           <StatusBadge status={cycle.status} />
-                          <span className="text-lg font-bold text-[#0F2942] tabular-nums">
+                          <span className="text-lg font-bold text-[#1B2432] tabular-nums">
                             {formatINR(rentAmount)}
                           </span>
                         </div>
@@ -482,7 +482,7 @@ export default function BillingPage() {
                   <Zap className="h-4 w-4" />
                 </span>
                 <div>
-                  <h2 className="text-lg font-bold text-[#0F2942]">
+                  <h2 className="text-lg font-bold text-[#1B2432]">
                     Electricity Bills &amp; Meter Readings
                   </h2>
                   <p className="text-xs text-slate-500">
@@ -523,7 +523,7 @@ export default function BillingPage() {
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <div className="text-base font-bold text-[#0F2942]">
+                            <div className="text-base font-bold text-[#1B2432]">
                               {cycleTenant?.name ?? "Electricity"} · {cycle.period}
                             </div>
                             <div className="text-xs text-slate-500">
@@ -575,7 +575,7 @@ export default function BillingPage() {
                     onSubmit={handleSaveMeterToCycle}
                     className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-3 h-fit"
                   >
-                    <div className="flex items-center gap-2 font-bold text-[#0F2942]">
+                    <div className="flex items-center gap-2 font-bold text-[#1B2432]">
                       <Calculator className="h-4 w-4 text-blue-600" />
                       <span>Upload Meter Reading</span>
                     </div>

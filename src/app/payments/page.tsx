@@ -257,7 +257,7 @@ export default function PaymentsPage() {
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-[#0F2942]">Payment Ledger</h1>
+            <h1 className="text-2xl font-bold text-[#1B2432]">Payment Ledger</h1>
             <p className="text-sm text-slate-600">
               Record external UPI, bank transfer, or cash payments and share month-end invoices.
             </p>
@@ -274,7 +274,7 @@ export default function PaymentsPage() {
               <button
                 type="button"
                 onClick={handleSendReminder}
-                className="inline-flex items-center gap-2 rounded-full bg-[#004349] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0D5C63] cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-full bg-[#1B2432] px-4 py-2 text-xs font-semibold text-white hover:bg-[#273346] cursor-pointer"
               >
                 <BellRing className="h-4 w-4" />
                 Notify &amp; Send QR
@@ -301,7 +301,7 @@ export default function PaymentsPage() {
               <span className="inline-block rounded-full bg-teal-50 border border-teal-200 px-3 py-0.5 text-xs font-bold text-teal-800">
                 Direct UPI Payment &amp; QR
               </span>
-              <h2 className="text-lg font-bold text-[#0F2942]">
+              <h2 className="text-lg font-bold text-[#1B2432]">
                 {isLandlord
                   ? `Payment QR Sent (${formatINR(activeCycleForQr?.total ?? 0)})`
                   : `Pay ${formatINR(activeCycleForQr?.total ?? 0)} via UPI`}
@@ -311,7 +311,7 @@ export default function PaymentsPage() {
               </p>
               <a
                 href={upiDeepLink}
-                className="inline-flex items-center justify-center rounded-full bg-[#004349] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0D5C63]"
+                className="inline-flex items-center justify-center rounded-full bg-[#1B2432] px-5 py-2 text-xs font-semibold text-white hover:bg-[#273346]"
               >
                 Open UPI App to Pay
               </a>
@@ -330,7 +330,7 @@ export default function PaymentsPage() {
           <div className="rounded-3xl bg-white border border-slate-200 p-5 shadow-sm space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div>
-                <h2 className="text-base font-bold text-[#0F2942]">Bank Account / UPI QR Code</h2>
+                <h2 className="text-base font-bold text-[#1B2432]">Bank Account / UPI QR Code</h2>
                 <p className="text-xs text-slate-600">
                   Upload your bank or UPI QR code. Tenants will see this QR when paying rent, and invoices are auto-generated upon payment.
                 </p>
@@ -364,7 +364,7 @@ export default function PaymentsPage() {
                   accept="image/png,image/jpeg,image/webp"
                   onChange={handleUploadBankQr}
                   disabled={uploadingQr}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs file:mr-2 file:rounded-lg file:border-0 file:bg-[#004349] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-white"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs file:mr-2 file:rounded-lg file:border-0 file:bg-[#1B2432] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-white"
                 />
               </div>
               <div className="flex items-center gap-2">
@@ -372,7 +372,7 @@ export default function PaymentsPage() {
                   type="button"
                   onClick={handleSaveBankQr}
                   disabled={savingQr || uploadingQr}
-                  className="w-full sm:w-auto rounded-full bg-[#004349] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0D5C63] disabled:opacity-50 cursor-pointer"
+                  className="w-full sm:w-auto rounded-full bg-[#1B2432] px-5 py-2 text-xs font-semibold text-white hover:bg-[#273346] disabled:opacity-50 cursor-pointer"
                 >
                   {uploadingQr ? "Uploading..." : savingQr ? "Saving..." : "Save Bank QR"}
                 </button>
@@ -387,7 +387,7 @@ export default function PaymentsPage() {
                   className="h-24 w-24 rounded-xl border border-slate-200 object-contain bg-white p-1"
                 />
                 <div className="text-xs text-slate-600 space-y-1">
-                  <p className="font-semibold text-[#0F2942]">
+                  <p className="font-semibold text-[#1B2432]">
                     {bankAccountName || profile.bankAccountName || profile.name}
                   </p>
                   <p>UPI: <span className="font-mono">{effectiveUpiId}</span></p>
@@ -419,7 +419,7 @@ export default function PaymentsPage() {
                   >
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-lg font-bold text-[#0F2942] tabular-nums">
+                        <span className="text-lg font-bold text-[#1B2432] tabular-nums">
                           {formatINR(pay.amount)}
                         </span>
                         {pay.status === "verified" ? (
@@ -461,7 +461,7 @@ export default function PaymentsPage() {
                           <button
                             type="button"
                             onClick={() => handleShareInvoice(pay)}
-                            className="inline-flex items-center gap-1 rounded-xl bg-[#0F2942] px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded-xl bg-[#1B2432] px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
                           >
                             <Share2 className="h-3.5 w-3.5" /> Share Invoice
                           </button>
@@ -498,7 +498,7 @@ export default function PaymentsPage() {
             onSubmit={handleRecordPayment}
             className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-3 h-fit"
           >
-            <h2 className="text-base font-bold text-[#0F2942]">
+            <h2 className="text-base font-bold text-[#1B2432]">
               {isLandlord ? "Record Received Payment" : "Mark Payment as Paid"}
             </h2>
             <p className="text-xs text-slate-500">
@@ -613,7 +613,7 @@ export default function PaymentsPage() {
 
             <button
               type="submit"
-              className="w-full rounded-full bg-[#004349] py-2.5 text-sm font-semibold text-white hover:bg-[#0D5C63] cursor-pointer"
+              className="w-full rounded-full bg-[#1B2432] py-2.5 text-sm font-semibold text-white hover:bg-[#273346] cursor-pointer"
             >
               {isLandlord ? "Record & Verify Payment" : "Submit Payment Proof"}
             </button>
@@ -632,7 +632,7 @@ export default function PaymentsPage() {
                     <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 border border-teal-200 px-2.5 py-0.5 text-xs font-bold text-teal-700">
                       <BadgeCheck className="h-3.5 w-3.5" /> HRA Rent Receipt · Verified
                     </span>
-                    <h3 className="mt-2 text-lg font-bold text-[#0F2942]">
+                    <h3 className="mt-2 text-lg font-bold text-[#1B2432]">
                       Receipt ({invoiceNo})
                     </h3>
                   </div>
@@ -685,7 +685,7 @@ export default function PaymentsPage() {
                       {new Date(invoicePayment.paidAt).toLocaleDateString("en-IN")}
                     </span>
                   </div>
-                  <div className="border-t border-slate-200 pt-2 flex justify-between text-sm font-bold text-[#0F2942]">
+                  <div className="border-t border-slate-200 pt-2 flex justify-between text-sm font-bold text-[#1B2432]">
                     <span>Amount Paid (HRA)</span>
                     <span className="tabular-nums">
                       {formatINR(invoicePayment.amount)}
@@ -704,7 +704,7 @@ export default function PaymentsPage() {
                   <button
                     type="button"
                     onClick={() => handleShareInvoice(invoicePayment)}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0F2942] py-2.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1B2432] py-2.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
                   >
                     <Share2 className="h-4 w-4" /> Share Invoice
                   </button>
