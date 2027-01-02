@@ -330,7 +330,7 @@ export default function PaymentsPage() {
         ) : null}
 
         {!isLandlord && activeCycleForQr && activeCycleForQr.status !== "paid" ? (
-          <div className="rounded-3xl bg-white border border-slate-200 p-5 shadow-xs space-y-4">
+          <div id="splitwise" className="rounded-3xl bg-white border border-slate-200 p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-base font-bold text-[#1B2432]">

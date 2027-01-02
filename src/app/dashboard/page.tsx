@@ -382,7 +382,7 @@ export default function DashboardPage() {
     { label: "HRA Receipt", href: "/payments", icon: FilePlus2 },
     { label: "Notices", href: "/operations", icon: Megaphone },
     { label: "Profile", href: "/profile", icon: Building2 },
-    { label: "Support", href: "/operations", icon: MessageCircle },
+    { label: "Split Rent", href: "/payments#splitwise", icon: ArrowRight },
   ];
 
   return (
