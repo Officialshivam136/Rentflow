@@ -4,18 +4,21 @@ import { getMockStore, saveMockStore } from "@/lib/mock-db";
 import { MOCK_SESSION_COOKIE } from "@/lib/auth";
 
 const pinActionSchema = z.object({
+  role: z.enum(["landlord", "tenant"]).optional().default("landlord"),
   action: z.enum(["setup", "verify", "reset"]),
   pin: z.string().regex(/^\d{4}$/, "PIN must be exactly 4 digits"),
   name: z.string().trim().optional(),
   phone: z.string().trim().optional(),
 });
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const roleParam = request.nextUrl.searchParams.get("role") === "tenant" ? "tenant" : "landlord";
   const store = getMockStore();
-  const landlord = store.profiles.find((p) => p.role === "landlord");
+  const target = store.profiles.find((p) => p.role === roleParam);
   return NextResponse.json({
-    hasPin: Boolean(landlord?.password),
-    landlordName: landlord?.name ?? null,
+    hasPin: Boolean(target?.password),
+    landlordName: target?.name ?? null,
+    userName: target?.name ?? null,
   });
 }
 
@@ -30,17 +33,17 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { action, pin, name, phone } = parsed.data;
+  const { role, action, pin, name, phone } = parsed.data;
   const store = getMockStore();
-  let landlord = store.profiles.find((p) => p.role === "landlord");
+  let landlord = store.profiles.find((p) => p.role === role);
 
   if (action === "setup") {
     if (!landlord) {
       landlord = {
-        id: `prof-landlord-${Date.now()}`,
-        userId: `user-landlord-${Date.now()}`,
-        role: "landlord",
-        name: name?.trim() || "Landlord",
+        id: `prof-${role}-${Date.now()}`,
+        userId: `user-${role}-${Date.now()}`,
+        role,
+        name: name?.trim() || (role === "tenant" ? "Tenant" : "Landlord"),
         phone: phone?.trim() || "",
         password: pin,
         createdAt: new Date().toISOString(),
@@ -84,7 +87,7 @@ export async function POST(request: NextRequest) {
   const response = NextResponse.json({ ok: true, profile: landlord });
   response.cookies.set(
     MOCK_SESSION_COOKIE,
-    JSON.stringify({ profileId: landlord!.id, role: "landlord" }),
+    JSON.stringify({ profileId: landlord!.id, role }),
     {
       httpOnly: true,
       sameSite: "lax",

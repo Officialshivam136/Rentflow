@@ -29,6 +29,15 @@ export default function BillingPage() {
   const [fixedRupees, setFixedRupees] = useState("200");
   const [meterProofUrl, setMeterProofUrl] = useState("");
   const [uploadingMeterProof, setUploadingMeterProof] = useState(false);
+  const [tenantRoomRentRupees, setTenantRoomRentRupees] = useState("4100");
+  const [payingBill, setPayingBill] = useState(false);
+  const [autoReceipt, setAutoReceipt] = useState<{
+    receiptNo: string;
+    totalRupees: number;
+    roomRentRupees: number;
+    electricityRupees: number;
+    paidAt: string;
+  } | null>(null);
 
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
@@ -570,6 +579,118 @@ export default function BillingPage() {
                 </div>
 
                 {/* Tenant Meter Upload Form */}
+                {!isLandlord ? (
+                  <div className="space-y-4">
+                    <div className="rounded-3xl bg-white border border-slate-200 p-5 shadow-xs space-y-4">
+                      <div>
+                        <h3 className="text-base font-bold text-[#1B2432]">
+                          Room Rent + Electricity Bill &amp; Auto Receipt
+                        </h3>
+                        <p className="text-xs text-slate-600">
+                          Upload your electricity meter photo, enter units &amp; assigned room rent, then pay directly.
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            Assigned Room Rent (₹)
+                          </label>
+                          <input
+                            type="number"
+                            value={tenantRoomRentRupees}
+                            onChange={(e) => setTenantRoomRentRupees(e.target.value)}
+                            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            Electricity Total (₹)
+                          </label>
+                          <input
+                            type="text"
+                            readOnly
+                            value={Math.round((liveMeterPreview?.billAmountPaise ?? 0) / 100)}
+                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#1B2432] p-4 text-white">
+                        <div>
+                          <p className="text-xs text-slate-300">Total Payable</p>
+                          <p className="text-xl font-bold">
+                            ₹
+                            {(Number(tenantRoomRentRupees) || 0) +
+                              Math.round((liveMeterPreview?.billAmountPaise ?? 0) / 100)}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={payingBill}
+                          onClick={async () => {
+                            const elecRupees = Math.round((liveMeterPreview?.billAmountPaise ?? 0) / 100);
+                            const roomRupees = Number(tenantRoomRentRupees) || 0;
+                            const totalRupees = roomRupees + elecRupees;
+                            if (totalRupees <= 0 || !activeCycleId) return;
+                            setPayingBill(true);
+                            setErrMsg(null);
+                            const res = await fetch("/api/payments", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                cycleId: activeCycleId,
+                                amount: toPaise(totalRupees),
+                                method: "upi",
+                                reference: `UPI-${Date.now().toString().slice(-6)}`,
+                                note: `Room Rent ₹${roomRupees} + Electricity ₹${elecRupees}`,
+                                proofUrl: meterProofUrl || undefined,
+                              }),
+                            });
+                            setPayingBill(false);
+                            if (!res.ok) {
+                              const j = await res.json().catch(() => ({}));
+                              setErrMsg(j.error ?? "Payment failed");
+                              return;
+                            }
+                            setAutoReceipt({
+                              receiptNo: `RCP-${Date.now().toString().slice(-6)}`,
+                              totalRupees,
+                              roomRentRupees: roomRupees,
+                              electricityRupees: elecRupees,
+                              paidAt: new Date().toISOString().slice(0, 10),
+                            });
+                            setFeedback("Payment recorded & receipt auto-generated!");
+                            await refresh();
+                          }}
+                          className="rounded-full bg-emerald-500 px-5 py-2 text-xs font-semibold text-white hover:bg-emerald-600 disabled:opacity-50 cursor-pointer"
+                        >
+                          {payingBill ? "Processing..." : "Pay & Generate Receipt"}
+                        </button>
+                      </div>
+
+                      {autoReceipt ? (
+                        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-emerald-800">
+                              Auto-Generated Receipt · {autoReceipt.receiptNo}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => window.print()}
+                              className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-[#1B2432] border border-emerald-200 cursor-pointer"
+                            >
+                              <Printer className="h-3 w-3" /> Print / PDF
+                            </button>
+                          </div>
+                          <p className="text-xs text-emerald-900">
+                            Paid ₹{autoReceipt.totalRupees} (Room Rent ₹{autoReceipt.roomRentRupees} + Electricity ₹{autoReceipt.electricityRupees}) on {autoReceipt.paidAt}
+                          </p>
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : null}
                 {!isLandlord ? (
                   <form
                     onSubmit={handleSaveMeterToCycle}
