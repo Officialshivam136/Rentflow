@@ -16,27 +16,36 @@ export default function CallTenantsPage() {
   }
 
   const { profile, profiles, summary } = data;
-  const tenants = profiles.filter((p) => p.role === "tenant");
+  const isLandlord = profile.role === "landlord";
+  const contacts = isLandlord
+    ? profiles.filter((p) => p.role === "tenant")
+    : profiles.filter((p) => p.role === "landlord");
 
   return (
     <AppShell profile={profile} unreadNotifications={summary.unreadNotificationsCount}>
       <div className="space-y-5 pb-8">
         <div>
-          <h1 className="text-2xl font-bold text-[#1B2432]">Call Tenants</h1>
+          <h1 className="text-2xl font-bold text-[#1B2432]">
+            {isLandlord ? "Call Tenants" : "Call Landlord"}
+          </h1>
           <p className="text-xs text-slate-600">
-            Tap any tenant below to call their registered mobile number directly.
+            {isLandlord
+              ? "Tap any tenant below to call their registered mobile number directly."
+              : "Tap below to call your landlord directly."}
           </p>
         </div>
 
         <div className="rounded-3xl bg-white border border-slate-200 shadow-xs divide-y divide-slate-100">
-          {tenants.length === 0 ? (
+          {contacts.length === 0 ? (
             <div className="p-6 text-center text-xs text-slate-500">
-              No tenants added yet. Add tenants from Properties to see their numbers here.
+              {isLandlord
+                ? "No tenants added yet. Add tenants from Properties to see their numbers here."
+                : "Landlord contact not linked yet."}
             </div>
           ) : (
-            tenants.map((tenant) => (
+            contacts.map((person) => (
               <div
-                key={tenant.id}
+                key={person.id}
                 className="flex items-center justify-between px-4 py-3.5"
               >
                 <div className="flex items-center gap-3">
@@ -44,15 +53,15 @@ export default function CallTenantsPage() {
                     <User className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-[#1B2432]">{tenant.name}</p>
+                    <p className="text-sm font-semibold text-[#1B2432]">{person.name}</p>
                     <p className="text-xs text-slate-500 font-mono">
-                      {tenant.phone || "No phone number"}
+                      {person.phone || "No phone number"}
                     </p>
                   </div>
                 </div>
-                {tenant.phone ? (
+                {person.phone ? (
                   <a
-                    href={`tel:${tenant.phone}`}
+                    href={`tel:${person.phone}`}
                     className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
                   >
                     <Phone className="h-3.5 w-3.5" />

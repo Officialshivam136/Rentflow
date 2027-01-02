@@ -370,6 +370,12 @@ export default function DashboardPage() {
   const myLease = leases[0];
   const myPendingCount = currentMonthCycles.filter((c) => c.status !== "paid").length;
   const myRecentPayments = [...payments].slice(0, 5);
+  const landlordProfile = profiles.find((p) => p.role === "landlord");
+  const landlordUpi = landlordProfile?.upiId || "landlord@okicici";
+  const dueRupees = Math.round(summary.totalDuePaise / 100);
+  const directUpiLink = `upi://pay?pa=${encodeURIComponent(landlordUpi)}&pn=${encodeURIComponent(
+    landlordProfile?.name || "Landlord"
+  )}&am=${dueRupees}&cu=INR&tn=${encodeURIComponent(`RentFlow ${currentPeriod}`)}`;
   const tenantQuickActions = [
     { label: "Pay Now", href: "/payments", icon: Wallet },
     { label: "Statement", href: "/billing", icon: Receipt },
@@ -446,23 +452,34 @@ export default function DashboardPage() {
             <div className="mt-3 text-3xl font-bold tracking-tight">
               {hideFigures ? "••••••••" : formatINR(summary.totalDuePaise)}
             </div>
-            <button
-              type="button"
-              onClick={() => setHideFigures((prev) => !prev)}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1B2432] shadow-xs cursor-pointer hover:bg-slate-100"
-            >
-              {hideFigures ? (
-                <>
-                  <Eye className="h-3.5 w-3.5" />
-                  Show figures
-                </>
-              ) : (
-                <>
-                  <EyeOff className="h-3.5 w-3.5" />
-                  Hide figures
-                </>
-              )}
-            </button>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setHideFigures((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1B2432] shadow-xs cursor-pointer hover:bg-slate-100"
+              >
+                {hideFigures ? (
+                  <>
+                    <Eye className="h-3.5 w-3.5" />
+                    Show figures
+                  </>
+                ) : (
+                  <>
+                    <EyeOff className="h-3.5 w-3.5" />
+                    Hide figures
+                  </>
+                )}
+              </button>
+              {summary.totalDuePaise > 0 ? (
+                <a
+                  href={directUpiLink}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-4 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-emerald-600"
+                >
+                  <Wallet className="h-3.5 w-3.5" />
+                  Pay {formatINR(summary.totalDuePaise)} via UPI
+                </a>
+              ) : null}
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">

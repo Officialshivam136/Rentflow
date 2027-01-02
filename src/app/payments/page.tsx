@@ -34,6 +34,9 @@ export default function PaymentsPage() {
   const [customQrUrl, setCustomQrUrl] = useState("");
   const [bankAccountName, setBankAccountName] = useState("");
   const [qrVisible, setQrVisible] = useState(false);
+  const [splitCount, setSplitCount] = useState(2);
+  const [roommateName, setRoommateName] = useState("");
+  const [roommatePhone, setRoommatePhone] = useState("");
   const [invoicePayment, setInvoicePayment] = useState<Payment | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
@@ -322,6 +325,83 @@ export default function PaymentsPage() {
                 alt="UPI Payment QR Code"
                 className="h-36 w-36 rounded-xl object-contain"
               />
+            </div>
+          </div>
+        ) : null}
+
+        {!isLandlord && activeCycleForQr && activeCycleForQr.status !== "paid" ? (
+          <div className="rounded-3xl bg-white border border-slate-200 p-5 shadow-xs space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-base font-bold text-[#1B2432]">
+                  Roommate Splitwise &amp; Request Money
+                </h2>
+                <p className="text-xs text-slate-600">
+                  Split room rent equally. Anyone can pay the full rent to the landlord.
+                </p>
+              </div>
+              <span className="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-700">
+                ₹{Math.round(activeCycleForQr.total / 100 / Math.max(1, splitCount))} / person
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Split Between (People)
+                </label>
+                <select
+                  value={splitCount}
+                  onChange={(e) => setSplitCount(Number(e.target.value) || 2)}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                >
+                  <option value={2}>2 Roommates</option>
+                  <option value={3}>3 Roommates</option>
+                  <option value={4}>4 Roommates</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Roommate Name
+                </label>
+                <input
+                  type="text"
+                  value={roommateName}
+                  onChange={(e) => setRoommateName(e.target.value)}
+                  placeholder="e.g. Rahul"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Roommate WhatsApp / Phone
+                </label>
+                <input
+                  type="tel"
+                  value={roommatePhone}
+                  onChange={(e) => setRoommatePhone(e.target.value)}
+                  placeholder="10-digit mobile"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={`https://wa.me/${roommatePhone.replace(/\D/g, "")}?text=${encodeURIComponent(
+                  `Hi ${roommateName || "Roommate"}, our room rent is ₹${Math.round(
+                    activeCycleForQr.total / 100
+                  )}. Your equal share (${splitCount} people) is ₹${Math.round(
+                    activeCycleForQr.total / 100 / Math.max(1, splitCount)
+                  )}. Please send your share!`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#1B2432] px-4 py-2 text-xs font-semibold text-white hover:bg-[#273346]"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                Request ₹{Math.round(activeCycleForQr.total / 100 / Math.max(1, splitCount))} on WhatsApp
+              </a>
             </div>
           </div>
         ) : null}

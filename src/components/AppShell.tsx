@@ -46,9 +46,10 @@ export function AppShell({
       ]
     : [
         { href: "/dashboard", label: "Home", icon: Home },
-        { href: "/billing", label: "Statement", icon: FileText },
-        { href: "/payments", label: "Payments", icon: CreditCard },
-        { href: "/operations", label: "Maintenance", icon: Wrench },
+        { href: "/billing", label: "Bills", icon: FileText },
+        { href: "/payments", label: "Pay", icon: CreditCard },
+        { href: "/operations", label: "Issues", icon: Wrench },
+        { href: "/call", label: "Call", icon: Phone },
       ];
 
   async function handleLogout() {
