@@ -107,6 +107,40 @@ export default function TenantPinPage() {
         {mode === "loading" ? (
           <div className="py-6 text-center text-xs text-slate-500">Loading...</div>
         ) : (
+          <div className="space-y-4">
+            {mode !== "reset" ? (
+              <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100 p-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setMode("verify");
+                  }}
+                  className={`rounded-xl py-2 text-xs font-semibold transition cursor-pointer ${
+                    mode === "verify"
+                      ? "bg-[#1B2432] text-white shadow-xs"
+                      : "text-slate-600 hover:text-[#1B2432]"
+                  }`}
+                >
+                  Login
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setMode("setup");
+                  }}
+                  className={`rounded-xl py-2 text-xs font-semibold transition cursor-pointer ${
+                    mode === "setup"
+                      ? "bg-[#1B2432] text-white shadow-xs"
+                      : "text-slate-600 hover:text-[#1B2432]"
+                  }`}
+                >
+                  Register
+                </button>
+              </div>
+            ) : null}
+
           <form onSubmit={handleSubmit} className="space-y-4">
             {mode === "setup" ? (
               <div>
@@ -221,6 +255,7 @@ export default function TenantPinPage() {
               </div>
             ) : null}
           </form>
+          </div>
         )}
       </div>
     </div>
