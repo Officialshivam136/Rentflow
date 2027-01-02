@@ -112,6 +112,7 @@ export default function DashboardPage() {
       <AppShell
         profile={profile}
         unreadNotifications={summary.unreadNotificationsCount}
+        hideTopBar
       >
         <div className="space-y-5 pb-6">
           {/* Top Greeting Header */}

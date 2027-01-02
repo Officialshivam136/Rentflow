@@ -19,12 +19,14 @@ import { Profile } from "@/lib/types";
 interface AppShellProps {
   profile: Profile;
   unreadNotifications?: number;
+  hideTopBar?: boolean;
   children: React.ReactNode;
 }
 
 export function AppShell({
   profile,
   unreadNotifications = 0,
+  hideTopBar = false,
   children,
 }: AppShellProps) {
   const pathname = usePathname();
@@ -55,6 +57,7 @@ export function AppShell({
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F7F2] pb-24 md:pb-0">
       {/* AceRent-style Seamless Minimal Top Bar */}
+      {!hideTopBar && (
       <header className="sticky top-0 z-30 bg-[#F7F7F2]/90 backdrop-blur-md text-[#1F2418]">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
           <Link href="/dashboard" className="flex items-center gap-2.5">
@@ -125,6 +128,7 @@ export function AppShell({
           </div>
         </div>
       </header>
+      )}
 
       {/* Main Content */}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>
