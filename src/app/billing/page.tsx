@@ -38,7 +38,26 @@ export default function BillingPage() {
     roomRentRupees: number;
     electricityRupees: number;
     paidAt: string;
+    month?: string;
   } | null>(null);
+  const [billHistory, setBillHistory] = useState<
+    Array<{
+      receiptNo: string;
+      month: string;
+      totalRupees: number;
+      roomRentRupees: number;
+      electricityRupees: number;
+      paidAt: string;
+    }>
+  >(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const raw = window.localStorage.getItem("rentflow_tenant_bill_history");
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
 
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
@@ -432,6 +451,212 @@ export default function BillingPage() {
           </form>
         ) : null}
 
+        {!isLandlord ? (
+          <div className="space-y-4">
+            <div className="rounded-3xl bg-white border border-slate-200 p-5 shadow-xs space-y-4">
+              <div>
+                <h3 className="text-base font-bold text-[#1B2432]">
+                  Room Rent + Electricity Bill &amp; Auto Receipt
+                </h3>
+                <p className="text-xs text-slate-600">
+                  Select month, enter room rent, electricity units &amp; rate, upload meter photo, then pay directly.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Select Month
+                  </label>
+                  <input
+                    type="month"
+                    value={billMonth}
+                    onChange={(e) => setBillMonth(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Monthly Room Rent (₹)
+                  </label>
+                  <input
+                    type="number"
+                    value={tenantRoomRentRupees}
+                    onChange={(e) => setTenantRoomRentRupees(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Previous Electricity Units
+                  </label>
+                  <input
+                    type="number"
+                    value={prevReading}
+                    onChange={(e) => setPrevReading(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Current Electricity Units
+                  </label>
+                  <input
+                    type="number"
+                    value={currReading}
+                    onChange={(e) => setCurrReading(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Electricity Rate (₹/unit)
+                  </label>
+                  <input
+                    type="number"
+                    value={rateRupees}
+                    onChange={(e) => setRateRupees(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Upload Electricity Bill Photo
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    disabled={uploadingMeterProof}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setUploadingMeterProof(true);
+                      const fd = new FormData();
+                      fd.append("file", file);
+                      const res = await fetch("/api/upload", { method: "POST", body: fd });
+                      const json = await res.json();
+                      setUploadingMeterProof(false);
+                      if (res.ok) {
+                        setProofUrl(json.url || json.filePath || "");
+                        setFeedback("Electricity bill photo uploaded!");
+                      }
+                    }}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs file:mr-2 file:rounded-lg file:border-0 file:bg-[#1B2432] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-white"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#F7F8FA] border border-slate-200/80 p-4">
+                <div>
+                  <p className="text-[11px] font-semibold text-slate-500">
+                    Total Payable ({billMonth}) · Rent ₹{Number(tenantRoomRentRupees) || 0} + Elec ₹
+                    {Math.round((liveMeterPreview.billAmountPaise || 0) / 100)}
+                  </p>
+                  <p className="text-xl font-bold text-[#1B2432]">
+                    ₹
+                    {(Number(tenantRoomRentRupees) || 0) +
+                      Math.round((liveMeterPreview.billAmountPaise || 0) / 100)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const roomRupees = Number(tenantRoomRentRupees) || 0;
+                    const elecRupees = Math.round((liveMeterPreview.billAmountPaise || 0) / 100);
+                    const totalRupees = roomRupees + elecRupees;
+                    const upiId = landlordProfile?.upiId || "landlord@okicici";
+                    const upiLink = `upi://pay?pa=${encodeURIComponent(
+                      upiId
+                    )}&pn=${encodeURIComponent(
+                      landlordProfile?.name || "Landlord"
+                    )}&am=${totalRupees.toFixed(2)}&cu=INR&tn=${encodeURIComponent(
+                      `Rent + Elec ${billMonth}`
+                    )}`;
+                    const receiptEntry = {
+                      receiptNo: `RCPT-${Date.now().toString().slice(-6)}`,
+                      month: billMonth,
+                      totalRupees,
+                      roomRentRupees: roomRupees,
+                      electricityRupees: elecRupees,
+                      paidAt: new Date().toLocaleString("en-IN"),
+                    };
+                    setAutoReceipt(receiptEntry);
+                    const updatedHistory = [receiptEntry, ...billHistory];
+                    setBillHistory(updatedHistory);
+                    try {
+                      window.localStorage.setItem(
+                        "rentflow_tenant_bill_history",
+                        JSON.stringify(updatedHistory)
+                      );
+                    } catch {
+                      // ignore storage errors
+                    }
+                    if (activeCycle?.id) {
+                      fetch("/api/payments", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          cycleId: activeCycle.id,
+                          amountPaise: totalRupees * 100,
+                          method: "upi",
+                          note: `Room Rent + Electricity (${billMonth})`,
+                        }),
+                      }).catch(() => {});
+                    }
+                    window.location.href = upiLink;
+                  }}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#1B2432] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#273346] cursor-pointer"
+                >
+                  Submit &amp; Pay ₹
+                  {(Number(tenantRoomRentRupees) || 0) +
+                    Math.round((liveMeterPreview.billAmountPaise || 0) / 100)}
+                </button>
+              </div>
+
+              {autoReceipt ? (
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 space-y-1">
+                  <div className="flex items-center gap-2 text-xs font-bold text-emerald-800">
+                    <CheckCircle2 className="h-4 w-4" />
+                    Auto-Generated Receipt · {autoReceipt.receiptNo}
+                  </div>
+                  <p className="text-xs text-emerald-900">
+                    Paid ₹{autoReceipt.totalRupees} (Room Rent ₹{autoReceipt.roomRentRupees} + Electricity ₹{autoReceipt.electricityRupees}) on {autoReceipt.paidAt}
+                  </p>
+                </div>
+              ) : null}
+
+              {billHistory.length > 0 ? (
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-2.5">
+                  <h4 className="text-xs font-bold uppercase tracking-wide text-slate-600">
+                    Paid Bills History (Every Month)
+                  </h4>
+                  <div className="divide-y divide-slate-200/80 rounded-xl bg-white border border-slate-200/80">
+                    {billHistory.map((item) => (
+                      <div
+                        key={item.receiptNo}
+                        className="flex items-center justify-between gap-3 px-3.5 py-2.5"
+                      >
+                        <div>
+                          <p className="text-xs font-bold text-[#1B2432]">
+                            {item.month} · {item.receiptNo}
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            Rent ₹{item.roomRentRupees} + Elec ₹{item.electricityRupees} · {item.paidAt}
+                          </p>
+                        </div>
+                        <span className="text-xs font-bold text-emerald-700">
+                          ₹{item.totalRupees} Paid
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+
         {visibleCycles.length === 0 ? (
           <EmptyState
             icon={<FileText className="h-6 w-6" />}
@@ -761,6 +986,17 @@ export default function BillingPage() {
                             type="number"
                             value={currReading}
                             onChange={(e) => setCurrReading(e.target.value)}
+                            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            Electricity Rate (₹/unit)
+                          </label>
+                          <input
+                            type="number"
+                            value={rateRupees}
+                            onChange={(e) => setRateRupees(e.target.value)}
                             className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
                           />
                         </div>

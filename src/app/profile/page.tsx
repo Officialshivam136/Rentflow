@@ -212,7 +212,8 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          {/* Bank / UPI QR */}
+          {/* Bank / UPI QR (Landlord only) */}
+          {profile.role === "landlord" ? (
           <div className="rounded-3xl bg-white border border-slate-200 p-5 shadow-xs space-y-4">
             <h2 className="text-sm font-bold text-[#1B2432]">Bank Account &amp; UPI QR</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -261,6 +262,7 @@ export default function ProfilePage() {
               />
             ) : null}
           </div>
+          ) : null}
 
           <button
             type="submit"

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -51,6 +51,26 @@ export function AppShell({
         { href: "/operations", label: "Issues", icon: Wrench },
         { href: "/call", label: "Call", icon: Phone },
       ];
+
+  useEffect(() => {
+    const verifySession = async () => {
+      try {
+        const res = await fetch("/api/auth/me", { cache: "no-store" });
+        if (!res.ok) {
+          window.location.replace(isLandlord ? "/landlord" : "/tenant");
+        }
+      } catch {
+        // ignore network errors
+      }
+    };
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        verifySession();
+      }
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, [isLandlord]);
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });

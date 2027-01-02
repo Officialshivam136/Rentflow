@@ -35,6 +35,7 @@ export default function PaymentsPage() {
   const [bankAccountName, setBankAccountName] = useState("");
   const [qrVisible, setQrVisible] = useState(false);
   const [splitCount, setSplitCount] = useState(2);
+  const [splitTotalRupees, setSplitTotalRupees] = useState("");
   const [roommateName, setRoommateName] = useState("");
   const [roommatePhone, setRoommatePhone] = useState("");
   const [invoicePayment, setInvoicePayment] = useState<Payment | null>(null);
@@ -196,7 +197,7 @@ export default function PaymentsPage() {
   const activeCycleForQr =
     billingCycles.find((c) => c.id === selectedCycleId) ?? billingCycles[0];
   const qrAmountRupees = activeCycleForQr
-    ? (activeCycleForQr.total / 100).toFixed(2)
+    ? ((activeCycleForQr?.total ?? 410000) / 100).toFixed(2)
     : Number(amountRupees || 0).toFixed(2);
   const upiDeepLink = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(
     "Rentals"
@@ -289,7 +290,7 @@ export default function PaymentsPage() {
         ) : null}
 
         {/* UPI QR Code & Direct Pay Card (shown when Landlord clicks Notify & Send QR, or always for Tenant with pending bill) */}
-        {(qrVisible || (!isLandlord && activeCycleForQr && activeCycleForQr.status !== "paid")) ? (
+        {(qrVisible || !isLandlord) ? (
           <div className="rounded-3xl bg-white border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-5">
             <div className="space-y-2 text-center sm:text-left">
               <span className="inline-block rounded-full bg-teal-50 border border-teal-200 px-3 py-0.5 text-xs font-bold text-teal-800">
@@ -320,7 +321,7 @@ export default function PaymentsPage() {
           </div>
         ) : null}
 
-        {!isLandlord && activeCycleForQr && activeCycleForQr.status !== "paid" ? (
+        {!isLandlord ? (
           <div id="splitwise" className="rounded-3xl bg-white border border-slate-200 p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between">
               <div>
@@ -332,11 +333,24 @@ export default function PaymentsPage() {
                 </p>
               </div>
               <span className="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-700">
-                ₹{Math.round(activeCycleForQr.total / 100 / Math.max(1, splitCount))} / person
+                ₹{Math.round((Number(splitTotalRupees) || (activeCycleForQr?.total ?? 410000) / 100) / Math.max(1, splitCount))} / person
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Total Month Amount (₹)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  value={splitTotalRupees}
+                  onChange={(e) => setSplitTotalRupees(e.target.value)}
+                  placeholder={String(Math.round((activeCycleForQr?.total ?? 410000) / 100))}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                />
+              </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Split Between (People)
@@ -380,10 +394,10 @@ export default function PaymentsPage() {
             <div className="flex flex-wrap items-center gap-2">
               <a
                 href={`https://wa.me/${roommatePhone.replace(/\D/g, "")}?text=${encodeURIComponent(
-                  `Hi ${roommateName || "Roommate"}, our room rent is ₹${Math.round(
-                    activeCycleForQr.total / 100
-                  )}. Your equal share (${splitCount} people) is ₹${Math.round(
-                    activeCycleForQr.total / 100 / Math.max(1, splitCount)
+                  `Hi ${roommateName || "Roommate"}, our total monthly rent & bill is ₹${
+                    Number(splitTotalRupees) || Math.round((activeCycleForQr?.total ?? 410000) / 100)
+                  }. Your equal share (${splitCount} roommates) is ₹${Math.round(
+                    (Number(splitTotalRupees) || (activeCycleForQr?.total ?? 410000) / 100) / Math.max(1, splitCount)
                   )}. Please send your share!`
                 )}`}
                 target="_blank"
@@ -391,7 +405,7 @@ export default function PaymentsPage() {
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#1B2432] px-4 py-2 text-xs font-semibold text-white hover:bg-[#273346]"
               >
                 <Share2 className="h-3.5 w-3.5" />
-                Request ₹{Math.round(activeCycleForQr.total / 100 / Math.max(1, splitCount))} on WhatsApp
+                Request ₹{Math.round((Number(splitTotalRupees) || (activeCycleForQr?.total ?? 410000) / 100) / Math.max(1, splitCount))} on WhatsApp
               </a>
             </div>
           </div>
@@ -564,8 +578,8 @@ export default function PaymentsPage() {
             )}
           </div>
 
-          {/* Record Payment Form (Tenant only) */}
-          {!isLandlord ? (
+          {/* Record Payment Form removed for direct online UPI flow */}
+          {false ? (
           <form
             onSubmit={handleRecordPayment}
             className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-3 h-fit"

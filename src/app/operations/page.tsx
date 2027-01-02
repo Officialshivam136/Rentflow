@@ -150,7 +150,7 @@ export default function AnnouncementsAndMaintenancePage() {
 
   return (
     <AppShell profile={profile} unreadNotifications={summary.unreadNotificationsCount}>
-      <div className="space-y-8">
+      <div className="space-y-6 pb-8">
         <div>
           <h1 className="text-2xl font-bold text-[#1B2432]">
             {isLandlord ? "Announcements & Notice Board" : "Maintenance & Announcements"}
@@ -255,7 +255,7 @@ export default function AnnouncementsAndMaintenancePage() {
               />
               <button
                 type="submit"
-                className="w-full rounded-xl bg-blue-600 py-2 text-sm font-semibold text-white hover:bg-blue-700 cursor-pointer"
+                className="w-full rounded-full bg-[#1B2432] py-2.5 text-sm font-semibold text-white hover:bg-[#273346] cursor-pointer"
               >
                 Submit Request
               </button>
@@ -314,7 +314,7 @@ export default function AnnouncementsAndMaintenancePage() {
                         <button
                           type="button"
                           onClick={() => handleMarkAnnouncementRead(ann.id)}
-                          className="rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 cursor-pointer"
+                          className="rounded-full bg-[#1B2432] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#273346] cursor-pointer"
                         >
                           Mark as Read
                         </button>
