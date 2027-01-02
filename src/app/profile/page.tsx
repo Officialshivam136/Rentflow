@@ -357,6 +357,36 @@ export default function ProfilePage() {
             {savingPin ? "Updating..." : "Update 4-Digit PIN"}
           </button>
         </form>
+
+        {/* Delete Profile (Landlord only) */}
+        {profile.role === "landlord" ? (
+          <div className="rounded-3xl bg-white border border-red-200 p-5 shadow-xs flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-bold text-red-700">Delete Landlord Profile</h2>
+              <p className="text-xs text-slate-600">
+                Permanently remove your landlord profile and log out.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                if (!window.confirm("Are you sure you want to delete your landlord profile?")) {
+                  return;
+                }
+                const res = await fetch("/api/auth/me", { method: "DELETE" });
+                if (res.ok) {
+                  router.push("/landlord");
+                  router.refresh();
+                } else {
+                  setErrMsg("Failed to delete profile.");
+                }
+              }}
+              className="rounded-full bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 cursor-pointer"
+            >
+              Delete Profile
+            </button>
+          </div>
+        ) : null}
       </div>
     </AppShell>
   );
