@@ -14,7 +14,9 @@ const pinActionSchema = z.object({
 export async function GET(request: NextRequest) {
   const roleParam = request.nextUrl.searchParams.get("role") === "tenant" ? "tenant" : "landlord";
   const store = getMockStore();
-  const target = store.profiles.find((p) => p.role === roleParam);
+  const target =
+    store.profiles.find((p) => p.role === roleParam && Boolean(p.password)) ??
+    store.profiles.find((p) => p.role === roleParam);
   return NextResponse.json({
     hasPin: Boolean(target?.password),
     landlordName: target?.name ?? null,
@@ -56,15 +58,23 @@ export async function POST(request: NextRequest) {
     }
     saveMockStore();
   } else if (action === "verify") {
-    if (!landlord || !landlord.password) {
+    const matched = store.profiles.find(
+      (p) => p.role === role && p.password === pin
+    );
+    if (!matched) {
+      const anyWithPin = store.profiles.some(
+        (p) => p.role === role && Boolean(p.password)
+      );
       return NextResponse.json(
-        { error: "No PIN set yet. Please set up your 4-digit PIN." },
-        { status: 404 }
+        {
+          error: anyWithPin
+            ? "Incorrect 4-digit PIN."
+            : "No PIN set yet. Please register your 4-digit PIN.",
+        },
+        { status: anyWithPin ? 401 : 404 }
       );
     }
-    if (landlord.password !== pin) {
-      return NextResponse.json({ error: "Incorrect 4-digit PIN." }, { status: 401 });
-    }
+    landlord = matched;
   } else if (action === "reset") {
     if (!landlord) {
       return NextResponse.json({ error: "Landlord account not found." }, { status: 404 });
