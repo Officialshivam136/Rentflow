@@ -28,7 +28,7 @@ interface AppShellProps {
 export function AppShell({
   profile,
   unreadNotifications = 0,
-  hideTopBar = false,
+  hideTopBar = true,
   children,
 }: AppShellProps) {
   const pathname = usePathname();
