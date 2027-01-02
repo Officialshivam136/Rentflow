@@ -580,6 +580,80 @@ export default function BillingPage() {
                 </div>
 
                 {/* Tenant Meter Upload Form */}
+                {isLandlord ? (
+                  <div className="rounded-3xl bg-white border border-slate-200 p-5 shadow-xs space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                      <div>
+                        <h3 className="text-base font-bold text-[#1B2432]">
+                          Rent &amp; Bill Payments Received
+                        </h3>
+                        <p className="text-xs text-slate-600">
+                          See which tenants have paid their rent/bills, the exact date, and notify tenants for rent.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setFeedback(null);
+                          const res = await fetch("/api/announcements", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                              title: "Rent Payment Reminder",
+                              message: "Please pay your monthly rent & electricity bill via the RentFlow Tenant app.",
+                              targetType: "all",
+                            }),
+                          });
+                          if (res.ok) {
+                            setFeedback("Rent reminder notification sent to all tenants!");
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#1B2432] px-4 py-2 text-xs font-semibold text-white hover:bg-[#273346] cursor-pointer"
+                      >
+                        <Send className="h-3.5 w-3.5" />
+                        Notify Tenants for Rent
+                      </button>
+                    </div>
+
+                    <div className="divide-y divide-slate-100 rounded-2xl border border-slate-100">
+                      {data.payments.length === 0 ? (
+                        <div className="p-4 text-center text-xs text-slate-500">
+                          No rent payments received yet.
+                        </div>
+                      ) : (
+                        data.payments.map((payment) => {
+                          const cycle = billingCycles.find((c) => c.id === payment.cycleId);
+                          const lease = leases.find((l) => l.id === cycle?.leaseId);
+                          const tenant = profiles.find((p) => p.id === lease?.tenantId);
+                          return (
+                            <div
+                              key={payment.id}
+                              className="flex items-center justify-between px-4 py-3"
+                            >
+                              <div>
+                                <p className="text-sm font-semibold text-[#1B2432]">
+                                  {tenant?.name || "Tenant"}
+                                </p>
+                                <p className="text-xs text-slate-500">
+                                  Paid on {payment.paidAt.slice(0, 10)} · {payment.method.toUpperCase()}
+                                </p>
+                              </div>
+                              <div className="text-right">
+                                <p className="text-sm font-bold text-emerald-600">
+                                  {formatINR(payment.amount)}
+                                </p>
+                                <span className="inline-block rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                  {payment.status}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                ) : null}
+
                 {!isLandlord ? (
                   <div className="space-y-4">
                     <div className="rounded-3xl bg-white border border-slate-200 p-5 shadow-xs space-y-4">
